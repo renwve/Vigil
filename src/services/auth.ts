@@ -1,30 +1,58 @@
+
 import {
   createUserWithEmailAndPassword,
   signInWithEmailAndPassword,
   signOut,
   updateProfile,
 } from "firebase/auth";
-import { doc, serverTimestamp, setDoc } from "firebase/firestore";
+
+import {
+  doc,
+  getDoc,
+  serverTimestamp,
+  setDoc,
+} from "firebase/firestore";
+
 import { auth, db } from "../lib/firebase";
 
-export async function registerUser(name: string, email: string, password: string) {
+export type UserRole =
+  | "independent_security_guard"
+  | "employee"
+  | "company_admin"
+  | "client";
+
+export async function registerUser(
+  name: string,
+  email: string,
+  password: string,
+  role: UserRole
+) {
   const cleanName = name.trim();
   const cleanEmail = email.trim().toLowerCase();
 
-  if (!cleanName || !cleanEmail || !password) {
+  if (!cleanName || !cleanEmail || !password || !role) {
     throw new Error("Please complete all fields.");
   }
+
   if (password.length < 6) {
     throw new Error("Your password must contain at least 6 characters.");
   }
 
-  const result = await createUserWithEmailAndPassword(auth, cleanEmail, password);
+  const result = await createUserWithEmailAndPassword(
+    auth,
+    cleanEmail,
+    password
+  );
 
   try {
-    await updateProfile(result.user, { displayName: cleanName });
+    await updateProfile(result.user, {
+      displayName: cleanName,
+    });
+
     await setDoc(doc(db, "users", result.user.uid), {
       name: cleanName,
       email: cleanEmail,
+      role,
       createdAt: serverTimestamp(),
     });
   } catch (error) {
@@ -42,7 +70,36 @@ export async function loginUser(email: string, password: string) {
     throw new Error("Please enter your email and password.");
   }
 
-  return (await signInWithEmailAndPassword(auth, cleanEmail, password)).user;
+  const result = await signInWithEmailAndPassword(
+    auth,
+    cleanEmail,
+    password
+  );
+
+  return result.user;
+}
+
+export async function getUserRole(uid: string): Promise<UserRole> {
+  const snapshot = await getDoc(doc(db, "users", uid));
+
+  if (!snapshot.exists()) {
+    throw new Error("User profile could not be found.");
+  }
+
+  const role = snapshot.data().role;
+
+  const validRoles: UserRole[] = [
+    "independent_security_guard",
+    "employee",
+    "company_admin",
+    "client",
+  ];
+
+  if (!validRoles.includes(role)) {
+    throw new Error("Your account has an invalid account type.");
+  }
+
+  return role;
 }
 
 export async function logoutUser() {

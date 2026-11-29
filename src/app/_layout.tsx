@@ -1,3 +1,4 @@
+
 import React from "react";
 import { Stack } from "expo-router";
 import { useFonts } from "expo-font";
@@ -15,7 +16,8 @@ function AppStack() {
       }}
     >
       <Stack.Screen name="index" />
-      <Stack.Screen name="(tabs)" />
+      <Stack.Screen name="(client)" />
+      <Stack.Screen name="(employee)" />
     </Stack>
   );
 }

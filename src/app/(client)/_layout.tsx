@@ -1,3 +1,4 @@
+
 import React from "react";
 import { Tabs } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
@@ -29,7 +30,11 @@ export default function TabsLayout() {
           title: "Home",
           tabBarLabel: "Home",
           tabBarIcon: ({ color, size, focused }) => (
-            <Ionicons name={focused ? "home" : "home-outline"} size={size} color={color} />
+            <Ionicons
+              name={focused ? "home" : "home-outline"}
+              size={size}
+              color={String(color ?? colors.muted)}
+            />
           ),
         }}
       />
@@ -39,7 +44,11 @@ export default function TabsLayout() {
           title: "Book",
           tabBarLabel: "Book",
           tabBarIcon: ({ color, size, focused }) => (
-            <Ionicons name={focused ? "calendar" : "calendar-outline"} size={size} color={color} />
+            <Ionicons
+              name={focused ? "calendar" : "calendar-outline"}
+              size={size}
+              color={String(color ?? colors.muted)}
+            />
           ),
         }}
       />
@@ -52,7 +61,7 @@ export default function TabsLayout() {
             <Ionicons
               name={focused ? "chatbubbles" : "chatbubbles-outline"}
               size={size}
-              color={color}
+              color={String(color ?? colors.muted)}
             />
           ),
         }}
@@ -66,7 +75,7 @@ export default function TabsLayout() {
             <Ionicons
               name={focused ? "notifications" : "notifications-outline"}
               size={size}
-              color={color}
+              color={String(color ?? colors.muted)}
             />
           ),
         }}
@@ -80,7 +89,7 @@ export default function TabsLayout() {
             <Ionicons
               name={focused ? "person-circle" : "person-circle-outline"}
               size={size}
-              color={color}
+              color={String(color ?? colors.muted)}
             />
           ),
         }}
@@ -88,6 +97,7 @@ export default function TabsLayout() {
     </Tabs>
   );
 }
+
 const styles = StyleSheet.create({
   tabBar: {
     borderTopWidth: 1,
