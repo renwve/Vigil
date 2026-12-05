@@ -1,175 +1,144 @@
-
 import React, { useEffect, useMemo, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
-  FlatList,
+  ScrollView,
   StyleSheet,
   Text,
   TouchableOpacity,
   View,
 } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
-import { useRouter } from "expo-router";
 
-import { logoutUser } from "../../services/auth";
+import PageHeader from "../../components/PageHeader";
+import NewBookingForm from "../../components/newbooking";
 import {
   SecurityBooking,
   subscribeToBookings,
   cancelBooking,
 } from "../../services/bookings";
-import NewBookingForm from "../../components/newbooking";
-import PageHeader from "../../components/PageHeader";
 import { useTheme } from "../../context/ThemeContext";
 import { fonts, palette } from "../../theme";
 
 export default function BookScreen() {
   const { colors } = useTheme();
-  const router = useRouter();
+  const s = useMemo(() => styles(colors), [colors]);
 
   const [bookings, setBookings] = useState<SecurityBooking[]>([]);
   const [loading, setLoading] = useState(true);
   const [showNew, setShowNew] = useState(false);
-  const [loggingOut, setLoggingOut] = useState(false);
-
-  const [expandedBookingId, setExpandedBookingId] =
-    useState<string | null>(null);
-
-  const [cancelingId, setCancelingId] =
-    useState<string | null>(null);
+  const [expandedId, setExpandedId] = useState<string | null>(null);
+  const [cancelingId, setCancelingId] = useState<string | null>(null);
 
   useEffect(() => {
+    let active = true;
+    let unsubscribe: (() => void) | undefined;
+
     try {
-      return subscribeToBookings(
+      unsubscribe = subscribeToBookings(
         (items) => {
+          if (!active) return;
           setBookings(items);
           setLoading(false);
         },
-        (e) => {
-          console.error(e);
-          setLoading(false);
-
-          Alert.alert(
-            "Unable to load bookings",
-            "Please check your connection and try again."
-          );
+        (error) => {
+          console.error("Client bookings error:", error);
+          if (active) setLoading(false);
         }
       );
-    } catch (e) {
+    } catch (error) {
+      console.error("Unable to load client bookings:", error);
       setLoading(false);
-
-      Alert.alert(
-        "Please sign in",
-        "Your session may have expired.",
-        [
-          {
-            text: "OK",
-            onPress: () => router.replace("/"),
-          },
-        ]
-      );
     }
+
+    return () => {
+      active = false;
+      unsubscribe?.();
+    };
   }, []);
 
-  const upcoming = useMemo(() => {
-    const now = new Date();
+  const activeBookings = useMemo(
+    () =>
+      bookings.filter(
+        (booking) => !["Completed", "Cancelled"].includes(booking.status)
+      ),
+    [bookings]
+  );
 
-    return bookings
-      .filter(
-        (b) =>
-          new Date(`${b.date}T${b.startTime}`) >= now &&
-          b.status !== "Cancelled"
-      )
-      .sort(
-        (a, b) =>
-          a.date.localeCompare(b.date) ||
-          a.startTime.localeCompare(b.startTime)
-      );
-  }, [bookings]);
+  const pastBookings = useMemo(
+    () =>
+      bookings.filter((booking) =>
+        ["Completed", "Cancelled"].includes(booking.status)
+      ),
+    [bookings]
+  );
 
-  const past = useMemo(() => {
-    const now = new Date();
-
-    return bookings
-      .filter(
-        (b) =>
-          new Date(`${b.date}T${b.startTime}`) < now ||
-          b.status === "Cancelled"
-      )
-      .sort(
-        (a, b) =>
-          b.date.localeCompare(a.date) ||
-          b.startTime.localeCompare(a.startTime)
-      );
-  }, [bookings]);
-
-  const s = styles(colors);
-
-  const formatDate = (d: string) =>
-    new Date(`${d}T12:00:00`).toLocaleDateString(undefined, {
+  const formatDate = (value: string) => {
+    if (!value) return "Date not provided";
+    const date = new Date(`${value}T12:00:00`);
+    if (Number.isNaN(date.getTime())) return value;
+    return date.toLocaleDateString(undefined, {
       month: "short",
       day: "numeric",
       year: "numeric",
     });
+  };
 
-  const formatTime = (t: string) => {
-    const [h, m] = t.split(":").map(Number);
-    const d = new Date();
-
-    d.setHours(h, m, 0, 0);
-
-    return d.toLocaleTimeString([], {
+  const formatTime = (value: string) => {
+    if (!value) return "—";
+    const [hours, minutes] = value.split(":").map(Number);
+    if (!Number.isFinite(hours) || !Number.isFinite(minutes)) return value;
+    const date = new Date();
+    date.setHours(hours, minutes, 0, 0);
+    return date.toLocaleTimeString([], {
       hour: "numeric",
       minute: "2-digit",
     });
   };
 
-  const statusStyle = (status: string) =>
-    status === "Confirmed"
-      ? { bg: "#DDF7EC", fg: "#147A58" }
-      : status === "Declined"
-        ? { bg: "#FCE6E7", fg: "#B42E3A" }
-        : status === "Cancelled"
-          ? { bg: "#E7E7E7", fg: "#666666" }
-          : { bg: "#FFF0D5", fg: "#96600C" };
-
-  const toggleExpanded = (id: string) => {
-    setExpandedBookingId((current) =>
-      current === id ? null : id
-    );
+  const statusColor = (status: string) => {
+    if (["Confirmed", "Completed"].includes(status)) return palette.success;
+    if (["ClientApproved", "Staffing"].includes(status)) return palette.brand;
+    if (status === "Cancelled") return palette.danger;
+    return palette.warning;
   };
 
-  const handleCancel = (item: SecurityBooking) => {
-    if (cancelingId) return;
+  const statusLabel = (status: string) => {
+    const labels: Record<string, string> = {
+      Listed: "AWAITING ADMIN REVIEW",
+      Pending: "PENDING REVIEW",
+      AwaitingClientApproval: "ACTION NEEDED",
+      ClientApproved: "APPROVED",
+      Staffing: "FINDING GUARDS",
+      Confirmed: "GUARD ASSIGNED",
+      Completed: "COMPLETED",
+      Cancelled: "CANCELLED",
+    };
+    return labels[status] ?? status.replace(/_/g, " ").toUpperCase();
+  };
 
+  const handleCancel = (booking: SecurityBooking) => {
     Alert.alert(
       "Cancel booking?",
-      "Are you sure you want to cancel this security booking? This action cannot be undone.",
+      "Are you sure you want to cancel this security request?",
       [
+        { text: "Keep booking", style: "cancel" },
         {
-          text: "Keep booking",
-          style: "cancel",
-        },
-        {
-          text: "Yes, cancel booking",
+          text: "Cancel booking",
           style: "destructive",
           onPress: async () => {
             try {
-              setCancelingId(item.id);
-
-              await cancelBooking(item.id);
-
-              setExpandedBookingId(null);
-
+              setCancelingId(booking.id);
+              await cancelBooking(booking.id);
               Alert.alert(
                 "Booking cancelled",
-                "Your booking has been successfully cancelled."
+                "Your request has been cancelled."
               );
-            } catch (error: any) {
+            } catch (error) {
               Alert.alert(
-                "Cancellation failed",
-                error?.message ||
-                  "Unable to cancel your booking. Please try again."
+                "Unable to cancel",
+                error instanceof Error ? error.message : "Please try again."
               );
             } finally {
               setCancelingId(null);
@@ -177,311 +146,6 @@ export default function BookScreen() {
           },
         },
       ]
-    );
-  };
-
-  const handleLogout = async () => {
-    try {
-      setLoggingOut(true);
-      await logoutUser();
-      router.replace("/");
-    } catch {
-      setLoggingOut(false);
-      Alert.alert("Logout failed", "Please try again.");
-    }
-  };
-
-  const Info = ({
-    label,
-    value,
-  }: {
-    label: string;
-    value?: string | number | boolean | null;
-  }) => {
-    if (
-      value === undefined ||
-      value === null ||
-      value === ""
-    ) {
-      return null;
-    }
-
-    return (
-      <View style={s.infoItem}>
-        <Text style={s.label}>{label}</Text>
-
-        <Text style={s.value}>
-          {typeof value === "boolean"
-            ? value
-              ? "Yes"
-              : "No"
-            : String(value)}
-        </Text>
-      </View>
-    );
-  };
-
-  const renderBooking = ({
-    item,
-  }: {
-    item: SecurityBooking;
-  }) => {
-    const status = statusStyle(item.status || "Pending");
-    const expanded = expandedBookingId === item.id;
-    const isCancelling = cancelingId === item.id;
-    const cancelled = item.status === "Cancelled";
-
-    return (
-      <View style={s.bookingCard}>
-        <TouchableOpacity
-          activeOpacity={0.8}
-          onPress={() => toggleExpanded(item.id)}
-          style={s.cardHeader}
-        >
-          <View style={s.cardMain}>
-            <Text style={s.bookingDate}>
-              {item.eventType || "Security booking"}
-            </Text>
-
-            <Text style={s.bookingTime}>
-              {formatDate(item.date)} ·{" "}
-              {formatTime(item.startTime)} –{" "}
-              {formatTime(item.endTime)}
-            </Text>
-
-            <Text style={s.cardSubtitle} numberOfLines={1}>
-              {item.serviceType || "General security"} ·{" "}
-              {item.guardsNeeded || item.guards} guard(s)
-            </Text>
-          </View>
-
-          <View style={s.cardRight}>
-            <View
-              style={[
-                s.badge,
-                { backgroundColor: status.bg },
-              ]}
-            >
-              <Text
-                style={[
-                  s.badgeText,
-                  { color: status.fg },
-                ]}
-              >
-                {(item.status || "Pending").toUpperCase()}
-              </Text>
-            </View>
-
-            <Text style={s.expandIcon}>
-              {expanded ? "⌃" : "⌄"}
-            </Text>
-          </View>
-        </TouchableOpacity>
-
-        {expanded && (
-          <View style={s.expandedContent}>
-            <View style={s.divider} />
-
-            <Text style={s.sectionHeading}>
-              BOOKING INFORMATION
-            </Text>
-
-            <Info label="EVENT TYPE" value={item.eventType} />
-            <Info
-              label="SECURITY SERVICE"
-              value={item.serviceType}
-            />
-            <Info
-              label="DATE"
-              value={formatDate(item.date)}
-            />
-            <Info
-              label="TIME"
-              value={`${formatTime(item.startTime)} – ${formatTime(item.endTime)}`}
-            />
-            <Info
-              label="SERVICE ADDRESS"
-              value={item.address}
-            />
-            <Info
-              label="NUMBER OF GUARDS"
-              value={item.guardsNeeded || item.guards}
-            />
-            <Info
-              label="STATUS"
-              value={item.status || "Pending"}
-            />
-
-            <View style={s.divider} />
-
-            <Text style={s.sectionHeading}>
-              GUARD PREFERENCES
-            </Text>
-
-            <Info
-              label="UNIFORM PREFERENCE"
-              value={
-                item.uniformRequired === undefined
-                  ? "Not specified"
-                  : item.uniformRequired
-                    ? "Uniformed guards"
-                    : "Non-uniformed guards"
-              }
-            />
-
-            <Info
-              label="PRIVATE INVESTIGATION"
-              value={item.privateInvestigation}
-            />
-
-            <Info
-              label="INVESTIGATION DETAILS"
-              value={item.investigationDetails}
-            />
-
-            {!!item.movingFrom && (
-              <>
-                <View style={s.divider} />
-
-                <Text style={s.sectionHeading}>
-                  MOVING SECURITY
-                </Text>
-
-                <Info
-                  label="PICKUP ADDRESS"
-                  value={item.movingFrom}
-                />
-
-                <Info
-                  label="DESTINATION ADDRESS"
-                  value={item.movingTo}
-                />
-
-                <Info
-                  label="MOVING DATE / ARRANGEMENTS"
-                  value={item.movingDate}
-                />
-
-                <Info
-                  label="BUILDING ACCESS"
-                  value={item.movingAccess}
-                />
-
-                <Info
-                  label="ITEMS TO PROTECT"
-                  value={item.itemsToProtect}
-                />
-              </>
-            )}
-
-            {item.vipRequired && (
-              <>
-                <View style={s.divider} />
-
-                <Text style={s.sectionHeading}>
-                  VIP PROTECTION
-                </Text>
-
-                <Info
-                  label="VIP NAMES"
-                  value={item.vipNames}
-                />
-
-                <Info
-                  label="PROTECTION REQUIREMENTS"
-                  value={item.vipDetails}
-                />
-              </>
-            )}
-
-            {item.alcoholServed && (
-              <>
-                <View style={s.divider} />
-
-                <Text style={s.sectionHeading}>
-                  ALCOHOL-RELATED SECURITY
-                </Text>
-
-                <Info
-                  label="QUALIFICATION PREFERENCE"
-                  value={item.alcoholCredential}
-                />
-
-                <Info
-                  label="ADDITIONAL REQUIREMENTS"
-                  value={item.alcoholRequirements}
-                />
-              </>
-            )}
-
-            <Info
-              label="EXPECTED ATTENDEES"
-              value={item.expectedGuests}
-            />
-
-            <Info
-              label="AGE RESTRICTIONS"
-              value={item.ageRestrictions}
-            />
-
-            <Info
-              label="ACCESS REQUIREMENTS"
-              value={item.accessRequirements}
-            />
-
-            {!!item.details && (
-              <>
-                <View style={s.divider} />
-
-                <Text style={s.sectionHeading}>
-                  GENERAL SERVICE DETAILS
-                </Text>
-
-                <Text style={s.value}>
-                  {item.details}
-                </Text>
-              </>
-            )}
-
-            {!!item.instructions && (
-              <>
-                <Text style={s.label}>
-                  SPECIAL INSTRUCTIONS
-                </Text>
-
-                <Text style={s.value}>
-                  {item.instructions}
-                </Text>
-              </>
-            )}
-
-            {!cancelled && (
-              <TouchableOpacity
-                style={s.cancelBookingButton}
-                activeOpacity={0.8}
-                disabled={!!cancelingId}
-                onPress={() => handleCancel(item)}
-              >
-                {isCancelling ? (
-                  <ActivityIndicator color="#B42E3A" />
-                ) : (
-                  <Text style={s.cancelBookingText}>
-                    CANCEL BOOKING
-                  </Text>
-                )}
-              </TouchableOpacity>
-            )}
-
-            {cancelled && (
-              <View style={s.cancelledNote}>
-                <Text style={s.cancelledNoteText}>
-                  This booking has been cancelled.
-                </Text>
-              </View>
-            )}
-          </View>
-        )}
-      </View>
     );
   };
 
@@ -494,382 +158,473 @@ export default function BookScreen() {
     );
   }
 
+  const renderBooking = (booking: SecurityBooking, isPast = false) => {
+    const expanded = expandedId === booking.id;
+    const canCancel = [
+      "Listed",
+      "AwaitingClientApproval",
+      "ClientApproved",
+      "Staffing",
+    ].includes(booking.status);
+
+    const guards = booking.guardsNeeded || booking.guards || 1;
+
+    return (
+      <View key={booking.id} style={s.card}>
+        <TouchableOpacity
+          activeOpacity={0.8}
+          style={s.cardTop}
+          onPress={() => setExpandedId(expanded ? null : booking.id)}
+        >
+          <View style={s.cardMain}>
+            <Text style={s.eventTitle}>
+              {booking.eventType || "Security request"}
+            </Text>
+            <Text style={s.service}>
+              {booking.serviceType || "Security service"}
+            </Text>
+            <View style={s.metaRow}>
+              <Ionicons
+                name="calendar-outline"
+                size={13}
+                color={colors.muted}
+              />
+              <Text style={s.metaText}>{formatDate(booking.date)}</Text>
+              <Text style={s.metaText}>·</Text>
+              <Ionicons name="time-outline" size={13} color={colors.muted} />
+              <Text style={s.metaText}>{formatTime(booking.startTime)}</Text>
+            </View>
+          </View>
+
+          <View style={s.cardRight}>
+            <View
+              style={[
+                s.statusPill,
+                { backgroundColor: `${statusColor(booking.status)}20` },
+              ]}
+            >
+              <Text
+                style={[s.statusText, { color: statusColor(booking.status) }]}
+              >
+                {statusLabel(booking.status)}
+              </Text>
+            </View>
+            <Ionicons
+              name={expanded ? "chevron-up" : "chevron-down"}
+              size={17}
+              color={colors.muted}
+              style={{ marginTop: 12 }}
+            />
+          </View>
+        </TouchableOpacity>
+
+        {expanded && (
+          <View style={s.expanded}>
+            <View style={s.separator} />
+            <Info
+              label="DATE"
+              value={formatDate(booking.date)}
+              colors={colors}
+            />
+            <Info
+              label="TIME"
+              value={`${formatTime(booking.startTime)} – ${formatTime(
+                booking.endTime
+              )}`}
+              colors={colors}
+            />
+            <Info label="LOCATION" value={booking.address} colors={colors} />
+            <Info
+              label="GUARDS NEEDED"
+              value={String(guards)}
+              colors={colors}
+            />
+            <Info
+              label="BOOKING STATUS"
+              value={statusLabel(booking.status)}
+              colors={colors}
+            />
+
+            {booking.details ? (
+              <Info
+                label="BOOKING DETAILS"
+                value={booking.details}
+                colors={colors}
+              />
+            ) : null}
+            {booking.instructions ? (
+              <Info
+                label="SPECIAL INSTRUCTIONS"
+                value={booking.instructions}
+                colors={colors}
+              />
+            ) : null}
+            {booking.employeeName ? (
+              <Info
+                label="ASSIGNED GUARD"
+                value={booking.employeeName}
+                colors={colors}
+              />
+            ) : null}
+
+            <View style={s.privacyNote}>
+              <Ionicons
+                name="lock-closed-outline"
+                size={14}
+                color={colors.muted}
+              />
+              <Text style={s.privacyText}>
+                Your booking information is only shared with authorized Vigil
+                staff after you approve the information request.
+              </Text>
+            </View>
+
+            {canCancel && !isPast ? (
+              <TouchableOpacity
+                style={s.cancelButton}
+                disabled={cancelingId === booking.id}
+                onPress={() => handleCancel(booking)}
+              >
+                {cancelingId === booking.id ? (
+                  <ActivityIndicator color={palette.danger} />
+                ) : (
+                  <Text style={s.cancelText}>CANCEL REQUEST</Text>
+                )}
+              </TouchableOpacity>
+            ) : null}
+          </View>
+        )}
+      </View>
+    );
+  };
+
   return (
     <View style={s.container}>
-      <PageHeader
-        onLogout={handleLogout}
-        loggingOut={loggingOut}
-      />
-
-      <FlatList
-        data={upcoming}
-        keyExtractor={(i) => i.id}
-        renderItem={renderBooking}
-        contentContainerStyle={s.list}
+      <PageHeader />
+      <ScrollView
+        contentContainerStyle={s.content}
         showsVerticalScrollIndicator={false}
-        extraData={{ expandedBookingId, cancelingId }}
-        ListHeaderComponent={
-          <>
-            <View style={s.pageHeading}>
-              <Text style={s.pageTitle}>
-                My Bookings
+      >
+        <Text style={s.eyebrow}>CLIENT SERVICES</Text>
+        <Text style={s.heading}>My Bookings</Text>
+        <Text style={s.subtitle}>
+          Create a security request and keep track of its progress.
+        </Text>
+
+        <TouchableOpacity activeOpacity={0.88} onPress={() => setShowNew(true)}>
+          <LinearGradient
+            colors={[palette.brand, palette.brandDark]}
+            style={s.createButton}
+          >
+            <View style={s.createIcon}>
+              <Ionicons name="add" size={25} color="#FFFFFF" />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={s.createTitle}>Book Security</Text>
+              <Text style={s.createSubtitle}>
+                Create a new security request
               </Text>
             </View>
+            <Ionicons name="arrow-forward" size={20} color="#FFFFFF" />
+          </LinearGradient>
+        </TouchableOpacity>
 
-            <TouchableOpacity
-              onPress={() => setShowNew(true)}
-              activeOpacity={0.85}
-            >
-              <LinearGradient
-                colors={[palette.brand, palette.brandDark]}
-                style={s.newButton}
-              >
-                <Text style={s.plus}>＋</Text>
+        <SectionTitle
+          title="ACTIVE BOOKINGS"
+          count={activeBookings.length}
+          colors={colors}
+        />
 
-                <View style={{ flex: 1 }}>
-                  <Text style={s.newTitle}>
-                    BOOK A SECURITY SERVICE
-                  </Text>
+        {loading ? (
+          <ActivityIndicator
+            color={palette.brand}
+            size="large"
+            style={{ margin: 28 }}
+          />
+        ) : activeBookings.length === 0 ? (
+          <EmptyState
+            icon="shield-checkmark-outline"
+            title="No active bookings"
+            message="Your active security requests will appear here. Create a booking to get started."
+            colors={colors}
+          />
+        ) : (
+          activeBookings.map((booking) => renderBooking(booking))
+        )}
 
-                  <Text style={s.newSub}>
-                    Schedule a new booking request
-                  </Text>
-                </View>
+        <SectionTitle
+          title="COMPLETED & CANCELLED"
+          count={pastBookings.length}
+          colors={colors}
+        />
 
-                <Text style={s.arrow}>›</Text>
-              </LinearGradient>
-            </TouchableOpacity>
+        {pastBookings.length === 0 ? (
+          <Text style={s.smallEmpty}>
+            Your completed and cancelled bookings will appear here.
+          </Text>
+        ) : (
+          pastBookings.map((booking) => renderBooking(booking, true))
+        )}
 
-            <View style={s.sectionRow}>
-              <Text style={s.sectionTitle}>
-                UPCOMING BOOKINGS
-              </Text>
-
-              <Text style={s.count}>
-                {upcoming.length}
-              </Text>
-            </View>
-
-            {loading ? (
-              <ActivityIndicator
-                color={palette.brand}
-                size="large"
-                style={{ margin: 30 }}
-              />
-            ) : upcoming.length === 0 ? (
-              <View style={s.empty}>
-                <Text style={s.emptyIcon}>◷</Text>
-
-                <Text style={s.emptyTitle}>
-                  Nothing scheduled yet
-                </Text>
-
-                <Text style={s.emptyText}>
-                  Your new booking requests will appear here.
-                </Text>
-              </View>
-            ) : null}
-          </>
-        }
-        ListFooterComponent={
-          <View>
-            <View style={s.sectionRow}>
-              <Text style={s.sectionTitle}>
-                PAST BOOKINGS & CANCELLATIONS
-              </Text>
-
-              <Text style={s.count}>
-                {past.length}
-              </Text>
-            </View>
-
-            {past.length ? (
-              past.map((b) => (
-                <View key={b.id}>
-                  {renderBooking({ item: b })}
-                </View>
-              ))
-            ) : (
-              <Text style={s.emptyPast}>
-                No past bookings to show.
-              </Text>
-            )}
-
-            <Text style={s.footer}>
-              VIGIL · YOUR SAFETY, OUR PRIORITY
-            </Text>
-          </View>
-        }
-      />
+        <Text style={s.footer}>VIGIL · YOUR SAFETY, OUR PRIORITY</Text>
+      </ScrollView>
     </View>
   );
 }
 
-const styles = (
-  c: ReturnType<typeof useTheme>["colors"]
-) =>
+function Info({
+  label,
+  value,
+  colors,
+}: {
+  label: string;
+  value: string;
+  colors: ReturnType<typeof useTheme>["colors"];
+}) {
+  return (
+    <View style={{ marginBottom: 13 }}>
+      <Text
+        style={{
+          color: colors.muted,
+          fontFamily: fonts.bold,
+          fontSize: 8,
+          letterSpacing: 1,
+        }}
+      >
+        {label}
+      </Text>
+      <Text
+        style={{
+          color: colors.text,
+          fontFamily: fonts.medium,
+          fontSize: 11,
+          marginTop: 4,
+          lineHeight: 17,
+        }}
+      >
+        {value || "Not provided"}
+      </Text>
+    </View>
+  );
+}
+
+function SectionTitle({
+  title,
+  count,
+  colors,
+}: {
+  title: string;
+  count: number;
+  colors: ReturnType<typeof useTheme>["colors"];
+}) {
+  return (
+    <View
+      style={{
+        flexDirection: "row",
+        justifyContent: "space-between",
+        alignItems: "center",
+        marginTop: 25,
+        marginBottom: 12,
+      }}
+    >
+      <Text
+        style={{
+          color: colors.muted,
+          fontFamily: fonts.bold,
+          fontSize: 9,
+          letterSpacing: 1.1,
+        }}
+      >
+        {title}
+      </Text>
+      <Text
+        style={{ color: palette.brand, fontFamily: fonts.bold, fontSize: 11 }}
+      >
+        {count}
+      </Text>
+    </View>
+  );
+}
+
+function EmptyState({
+  icon,
+  title,
+  message,
+  colors,
+}: {
+  icon: React.ComponentProps<typeof Ionicons>["name"];
+  title: string;
+  message: string;
+  colors: ReturnType<typeof useTheme>["colors"];
+}) {
+  return (
+    <View
+      style={{
+        backgroundColor: colors.surface,
+        borderWidth: 1,
+        borderColor: colors.border,
+        borderRadius: 17,
+        padding: 25,
+        alignItems: "center",
+      }}
+    >
+      <Ionicons name={icon} size={29} color={palette.brand} />
+      <Text
+        style={{
+          color: colors.text,
+          fontFamily: fonts.bold,
+          fontSize: 13,
+          marginTop: 10,
+        }}
+      >
+        {title}
+      </Text>
+      <Text
+        style={{
+          color: colors.muted,
+          fontFamily: fonts.regular,
+          fontSize: 10,
+          textAlign: "center",
+          lineHeight: 16,
+          marginTop: 6,
+        }}
+      >
+        {message}
+      </Text>
+    </View>
+  );
+}
+
+const styles = (c: ReturnType<typeof useTheme>["colors"]) =>
   StyleSheet.create({
-    container: {
-      flex: 1,
-      backgroundColor: c.background,
+    container: { flex: 1, backgroundColor: c.background },
+    content: { padding: 20, paddingBottom: 40 },
+    eyebrow: {
+      color: palette.brand,
+      fontFamily: fonts.bold,
+      fontSize: 9,
+      letterSpacing: 1.5,
     },
-
-    list: {
-      paddingHorizontal: 20,
-      paddingBottom: 30,
-    },
-
-    pageHeading: {
-      marginTop: 21,
-      marginBottom: 18,
-    },
-
-    pageTitle: {
+    heading: {
       color: c.text,
       fontFamily: fonts.bold,
-      fontSize: 28,
+      fontSize: 29,
+      marginTop: 5,
     },
-
-    newButton: {
-      minHeight: 78,
-      borderRadius: 16,
-      paddingHorizontal: 17,
-      paddingVertical: 15,
+    subtitle: {
+      color: c.muted,
+      fontFamily: fonts.regular,
+      fontSize: 11,
+      lineHeight: 17,
+      marginTop: 6,
+      marginBottom: 20,
+    },
+    createButton: {
+      minHeight: 76,
+      borderRadius: 17,
+      paddingHorizontal: 15,
       flexDirection: "row",
       alignItems: "center",
-      marginBottom: 28,
     },
-
-    plus: {
-      color: "#fff",
-      fontSize: 28,
-      marginRight: 14,
+    createIcon: {
+      width: 42,
+      height: 42,
+      borderRadius: 13,
+      backgroundColor: "rgba(255,255,255,0.18)",
+      alignItems: "center",
+      justifyContent: "center",
+      marginRight: 12,
     },
-
-    newTitle: {
-      color: "#fff",
-      fontFamily: fonts.bold,
-      fontSize: 11,
-      letterSpacing: 0.6,
-    },
-
-    newSub: {
+    createTitle: { color: "#FFFFFF", fontFamily: fonts.bold, fontSize: 13 },
+    createSubtitle: {
       color: "rgba(255,255,255,0.82)",
       fontFamily: fonts.regular,
       fontSize: 10,
-      marginTop: 5,
+      marginTop: 4,
     },
-
-    arrow: {
-      color: "#fff",
-      fontSize: 28,
-      marginLeft: 8,
-    },
-
-    sectionRow: {
-      flexDirection: "row",
-      justifyContent: "space-between",
-      alignItems: "center",
-      marginBottom: 13,
-      marginTop: 3,
-    },
-
-    sectionTitle: {
-      color: c.muted,
-      fontFamily: fonts.bold,
-      fontSize: 10,
-      letterSpacing: 1.1,
-    },
-
-    count: {
-      color: palette.brand,
-      fontFamily: fonts.bold,
-      fontSize: 12,
-    },
-
-    empty: {
+    card: {
       backgroundColor: c.surface,
-      borderRadius: 17,
       borderWidth: 1,
       borderColor: c.border,
-      padding: 26,
-      alignItems: "center",
-      marginBottom: 25,
-    },
-
-    emptyIcon: {
-      color: palette.brand,
-      fontSize: 32,
-      marginBottom: 10,
-    },
-
-    emptyTitle: {
-      color: c.text,
-      fontFamily: fonts.semibold,
-      fontSize: 14,
-    },
-
-    emptyText: {
-      color: c.muted,
-      fontFamily: fonts.regular,
-      fontSize: 11,
-      lineHeight: 18,
-      textAlign: "center",
-      marginTop: 7,
-    },
-
-    bookingCard: {
-      backgroundColor: c.surface,
-      borderRadius: 15,
-      borderWidth: 1,
-      borderColor: c.border,
+      borderRadius: 16,
       marginBottom: 11,
       overflow: "hidden",
     },
-
-    cardHeader: {
+    cardTop: {
       minHeight: 94,
-      paddingHorizontal: 15,
-      paddingVertical: 15,
+      padding: 15,
       flexDirection: "row",
       alignItems: "center",
-      justifyContent: "space-between",
-      gap: 10,
     },
-
-    cardMain: {
-      flex: 1,
-    },
-
-    bookingDate: {
-      color: c.text,
-      fontFamily: fonts.bold,
-      fontSize: 14,
-    },
-
-    bookingTime: {
-      color: palette.brand,
+    cardMain: { flex: 1, paddingRight: 8 },
+    eventTitle: { color: c.text, fontFamily: fonts.bold, fontSize: 14 },
+    service: {
+      color: c.muted,
       fontFamily: fonts.medium,
       fontSize: 10,
-      marginTop: 6,
-    },
-
-    cardSubtitle: {
-      color: c.muted,
-      fontFamily: fonts.regular,
-      fontSize: 10,
-      marginTop: 6,
-    },
-
-    cardRight: {
-      alignItems: "flex-end",
-      justifyContent: "space-between",
-      minHeight: 54,
-    },
-
-    badge: {
-      borderRadius: 7,
-      paddingHorizontal: 9,
-      paddingVertical: 6,
-    },
-
-    badgeText: {
-      fontFamily: fonts.bold,
-      fontSize: 8,
-      letterSpacing: 0.5,
-    },
-
-    expandIcon: {
-      color: palette.brand,
-      fontSize: 20,
-      marginTop: 5,
-    },
-
-    expandedContent: {
-      paddingHorizontal: 15,
-      paddingBottom: 15,
-    },
-
-    divider: {
-      height: 1,
-      backgroundColor: c.border,
-      marginVertical: 13,
-    },
-
-    sectionHeading: {
-      color: palette.brand,
-      fontFamily: fonts.bold,
-      fontSize: 10,
-      letterSpacing: 1,
-      marginBottom: 8,
       marginTop: 4,
     },
-
-    infoItem: {
-      marginBottom: 5,
-    },
-
-    label: {
-      color: c.muted,
-      fontFamily: fonts.bold,
-      fontSize: 9,
-      letterSpacing: 1,
-      marginTop: 9,
-      marginBottom: 4,
-    },
-
-    value: {
-      color: c.text,
-      fontFamily: fonts.regular,
-      fontSize: 12,
-      lineHeight: 18,
-    },
-
-    cancelBookingButton: {
-      minHeight: 46,
-      borderRadius: 10,
-      borderWidth: 1,
-      borderColor: "#B42E3A",
+    metaRow: {
+      flexDirection: "row",
       alignItems: "center",
-      justifyContent: "center",
-      marginTop: 20,
-      backgroundColor: c.surface,
+      gap: 5,
+      marginTop: 9,
     },
-
-    cancelBookingText: {
-      color: "#B42E3A",
+    metaText: { color: c.muted, fontFamily: fonts.regular, fontSize: 9 },
+    cardRight: { alignItems: "flex-end", maxWidth: 125 },
+    statusPill: { borderRadius: 8, paddingHorizontal: 8, paddingVertical: 6 },
+    statusText: {
       fontFamily: fonts.bold,
-      fontSize: 10,
-      letterSpacing: 0.8,
-    },
-
-    cancelledNote: {
-      marginTop: 16,
-      padding: 12,
-      borderRadius: 9,
-      backgroundColor: c.surfaceElevated,
-    },
-
-    cancelledNoteText: {
-      color: c.muted,
-      fontFamily: fonts.medium,
-      fontSize: 11,
+      fontSize: 7,
+      letterSpacing: 0.4,
       textAlign: "center",
     },
-
-    emptyPast: {
+    expanded: { padding: 15, paddingTop: 0 },
+    separator: { height: 1, backgroundColor: c.border, marginBottom: 15 },
+    privacyNote: {
+      flexDirection: "row",
+      gap: 8,
+      alignItems: "flex-start",
+      backgroundColor: c.surfaceElevated,
+      borderRadius: 11,
+      padding: 11,
+      marginTop: 4,
+    },
+    privacyText: {
+      flex: 1,
       color: c.muted,
       fontFamily: fonts.regular,
-      fontSize: 11,
-      marginBottom: 20,
+      fontSize: 9,
+      lineHeight: 15,
     },
-
+    cancelButton: {
+      minHeight: 43,
+      borderWidth: 1,
+      borderColor: palette.danger,
+      borderRadius: 11,
+      alignItems: "center",
+      justifyContent: "center",
+      marginTop: 13,
+    },
+    cancelText: {
+      color: palette.danger,
+      fontFamily: fonts.bold,
+      fontSize: 9,
+      letterSpacing: 0.8,
+    },
+    smallEmpty: {
+      color: c.muted,
+      fontFamily: fonts.regular,
+      fontSize: 10,
+      lineHeight: 16,
+      paddingVertical: 12,
+    },
     footer: {
       color: c.muted,
       fontFamily: fonts.medium,
       fontSize: 8,
       letterSpacing: 1,
       textAlign: "center",
-      marginTop: 24,
+      marginTop: 30,
     },
   });

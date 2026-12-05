@@ -51,7 +51,8 @@ export default function BookingCalendar({ value, onChange }: Props) {
       ...Array(offset).fill(null),
       ...Array.from(
         { length: count },
-        (_, i) => new Date(shownMonth.getFullYear(), shownMonth.getMonth(), i + 1)
+        (_, i) =>
+          new Date(shownMonth.getFullYear(), shownMonth.getMonth(), i + 1)
       ),
     ];
   }, [shownMonth]);
@@ -64,7 +65,9 @@ export default function BookingCalendar({ value, onChange }: Props) {
   };
 
   const changeMonth = (delta: number) =>
-    setShownMonth(new Date(shownMonth.getFullYear(), shownMonth.getMonth() + delta, 1));
+    setShownMonth(
+      new Date(shownMonth.getFullYear(), shownMonth.getMonth() + delta, 1)
+    );
 
   return (
     <View style={s.card}>
@@ -95,7 +98,9 @@ export default function BookingCalendar({ value, onChange }: Props) {
                 style={[s.day, chosen && s.daySelected]}
               >
                 <Text style={[s.weekday, chosen && s.selectedText]}>
-                  {d.toLocaleDateString(undefined, { weekday: "short" }).toUpperCase()}
+                  {d
+                    .toLocaleDateString(undefined, { weekday: "short" })
+                    .toUpperCase()}
                 </Text>
                 <Text style={[s.dayNumber, chosen && s.selectedText]}>
                   {d.getDate()}
@@ -130,7 +135,10 @@ export default function BookingCalendar({ value, onChange }: Props) {
                   style={[s.monthDay, keyFor(d) === value && s.daySelected]}
                 >
                   <Text
-                    style={[s.monthDayText, keyFor(d) === value && s.selectedText]}
+                    style={[
+                      s.monthDayText,
+                      keyFor(d) === value && s.selectedText,
+                    ]}
                   >
                     {d.getDate()}
                   </Text>
@@ -162,9 +170,24 @@ const styles = (c: ReturnType<typeof useTheme>["colors"]) =>
       justifyContent: "space-between",
       marginBottom: 14,
     },
-    eyebrow: { fontFamily: fonts.bold, color: palette.brand, fontSize: 9, letterSpacing: 1.4 },
-    title: { color: c.text, fontFamily: fonts.bold, fontSize: 17, marginTop: 3 },
-    expand: { color: palette.brand, fontFamily: fonts.bold, fontSize: 9, letterSpacing: 0.4 },
+    eyebrow: {
+      fontFamily: fonts.bold,
+      color: palette.brand,
+      fontSize: 9,
+      letterSpacing: 1.4,
+    },
+    title: {
+      color: c.text,
+      fontFamily: fonts.bold,
+      fontSize: 17,
+      marginTop: 3,
+    },
+    expand: {
+      color: palette.brand,
+      fontFamily: fonts.bold,
+      fontSize: 9,
+      letterSpacing: 0.4,
+    },
     weekRow: { gap: 8 },
     day: {
       width: 44,
@@ -176,9 +199,20 @@ const styles = (c: ReturnType<typeof useTheme>["colors"]) =>
     },
     daySelected: { backgroundColor: palette.brand },
     weekday: { fontFamily: fonts.semibold, color: c.muted, fontSize: 9 },
-    dayNumber: { fontFamily: fonts.bold, color: c.text, fontSize: 16, marginTop: 5 },
+    dayNumber: {
+      fontFamily: fonts.bold,
+      color: c.text,
+      fontSize: 16,
+      marginTop: 5,
+    },
     selectedText: { color: "#FFFFFF" },
-    dot: { width: 4, height: 4, borderRadius: 2, backgroundColor: palette.brand, marginTop: 4 },
+    dot: {
+      width: 4,
+      height: 4,
+      borderRadius: 2,
+      backgroundColor: palette.brand,
+      marginTop: 4,
+    },
     dotSelected: { backgroundColor: "#FFFFFF" },
     monthNav: {
       flexDirection: "row",

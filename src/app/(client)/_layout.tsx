@@ -1,12 +1,11 @@
-
 import React from "react";
 import { Tabs } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
-import { StyleSheet } from "react-native";
+
 import { useTheme } from "../../context/ThemeContext";
 import { fonts, palette } from "../../theme";
 
-export default function TabsLayout() {
+export default function ClientTabsLayout() {
   const { colors } = useTheme();
 
   return (
@@ -14,13 +13,21 @@ export default function TabsLayout() {
       screenOptions={{
         headerShown: false,
         sceneStyle: { backgroundColor: colors.background },
-        tabBarStyle: [
-          styles.tabBar,
-          { backgroundColor: colors.tabBar, borderTopColor: colors.border },
-        ],
+        tabBarStyle: {
+          backgroundColor: colors.tabBar,
+          borderTopColor: colors.border,
+          borderTopWidth: 1,
+          height: 110,
+          paddingTop: 9,
+          paddingBottom: 12,
+        },
         tabBarActiveTintColor: palette.brand,
         tabBarInactiveTintColor: colors.muted,
-        tabBarLabelStyle: styles.tabLabel,
+        tabBarLabelStyle: {
+          fontFamily: fonts.semibold,
+          fontSize: 10,
+          marginTop: 3,
+        },
         tabBarHideOnKeyboard: true,
       }}
     >
@@ -28,68 +35,53 @@ export default function TabsLayout() {
         name="index"
         options={{
           title: "Home",
-          tabBarLabel: "Home",
           tabBarIcon: ({ color, size, focused }) => (
             <Ionicons
               name={focused ? "home" : "home-outline"}
               size={size}
-              color={String(color ?? colors.muted)}
+              color={String(color)}
             />
           ),
         }}
       />
+
       <Tabs.Screen
         name="book"
         options={{
           title: "Book",
-          tabBarLabel: "Book",
           tabBarIcon: ({ color, size, focused }) => (
             <Ionicons
-              name={focused ? "calendar" : "calendar-outline"}
+              name={focused ? "add-circle" : "add-circle-outline"}
               size={size}
-              color={String(color ?? colors.muted)}
+              color={String(color)}
             />
           ),
         }}
       />
-      <Tabs.Screen
-        name="chat"
-        options={{
-          title: "Chat",
-          tabBarLabel: "Chat",
-          tabBarIcon: ({ color, size, focused }) => (
-            <Ionicons
-              name={focused ? "chatbubbles" : "chatbubbles-outline"}
-              size={size}
-              color={String(color ?? colors.muted)}
-            />
-          ),
-        }}
-      />
+
       <Tabs.Screen
         name="alerts"
         options={{
           title: "Alerts",
-          tabBarLabel: "Alerts",
           tabBarIcon: ({ color, size, focused }) => (
             <Ionicons
               name={focused ? "notifications" : "notifications-outline"}
               size={size}
-              color={String(color ?? colors.muted)}
+              color={String(color)}
             />
           ),
         }}
       />
+
       <Tabs.Screen
         name="profile"
         options={{
           title: "Profile",
-          tabBarLabel: "Profile",
           tabBarIcon: ({ color, size, focused }) => (
             <Ionicons
               name={focused ? "person-circle" : "person-circle-outline"}
               size={size}
-              color={String(color ?? colors.muted)}
+              color={String(color)}
             />
           ),
         }}
@@ -97,16 +89,3 @@ export default function TabsLayout() {
     </Tabs>
   );
 }
-
-const styles = StyleSheet.create({
-  tabBar: {
-    borderTopWidth: 1,
-    height: 88,
-    paddingTop: 10,
-    paddingBottom: 16,
-  },
-  tabLabel: {
-    fontFamily: fonts.semibold,
-    fontSize: 10,
-  },
-});

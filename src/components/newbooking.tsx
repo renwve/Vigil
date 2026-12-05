@@ -1,4 +1,3 @@
-
 import React, { useMemo, useState } from "react";
 import {
   ActivityIndicator,
@@ -183,10 +182,7 @@ function Dropdown({
               {options.map((option) => (
                 <TouchableOpacity
                   key={option}
-                  style={[
-                    s.option,
-                    value === option && s.selectedOption,
-                  ]}
+                  style={[s.option, value === option && s.selectedOption]}
                   onPress={() => {
                     onChange(option);
                     setVisible(false);
@@ -200,9 +196,7 @@ function Dropdown({
                   >
                     {option}
                   </Text>
-                  {value === option && (
-                    <Text style={s.checkmark}>✓</Text>
-                  )}
+                  {value === option && <Text style={s.checkmark}>✓</Text>}
                 </TouchableOpacity>
               ))}
             </ScrollView>
@@ -233,24 +227,16 @@ function YesNoToggle({
   return (
     <View style={s.toggleContainer}>
       <Text style={s.label}>{label}</Text>
-      {!!description && (
-        <Text style={s.helperText}>{description}</Text>
-      )}
+      {!!description && <Text style={s.helperText}>{description}</Text>}
       <View style={s.toggleRow}>
         {[true, false].map((option) => (
           <TouchableOpacity
             key={String(option)}
-            style={[
-              s.toggleButton,
-              value === option && s.toggleActive,
-            ]}
+            style={[s.toggleButton, value === option && s.toggleActive]}
             onPress={() => onChange(option)}
           >
             <Text
-              style={[
-                s.toggleText,
-                value === option && s.toggleTextActive,
-              ]}
+              style={[s.toggleText, value === option && s.toggleTextActive]}
             >
               {option ? "YES" : "NO"}
             </Text>
@@ -261,10 +247,7 @@ function YesNoToggle({
   );
 }
 
-export default function NewBookingForm({
-  onCancel,
-  onSuccess,
-}: Props) {
+export default function NewBookingForm({ onCancel, onSuccess }: Props) {
   const { colors } = useTheme();
   const s = styles(colors);
 
@@ -283,10 +266,8 @@ export default function NewBookingForm({
 
   const [uniformRequired, setUniformRequired] = useState(true);
 
-  const [privateInvestigation, setPrivateInvestigation] =
-    useState(false);
-  const [investigationDetails, setInvestigationDetails] =
-    useState("");
+  const [privateInvestigation, setPrivateInvestigation] = useState(false);
+  const [investigationDetails, setInvestigationDetails] = useState("");
 
   const [vipRequired, setVipRequired] = useState(false);
   const [vipNames, setVipNames] = useState("");
@@ -391,11 +372,17 @@ export default function NewBookingForm({
     }
 
     if (!eventType) {
-      return Alert.alert("Select an event", "Please choose the event or situation requiring security.");
+      return Alert.alert(
+        "Select an event",
+        "Please choose the event or situation requiring security."
+      );
     }
 
     if (!serviceType) {
-      return Alert.alert("Select a service", "Please choose the security service you need.");
+      return Alert.alert(
+        "Select a service",
+        "Please choose the security service you need."
+      );
     }
 
     if (!Number.isInteger(count) || count < 1 || count > 100) {
@@ -411,11 +398,17 @@ export default function NewBookingForm({
     }
 
     if (isMoving && !movingFrom.trim()) {
-      return Alert.alert("Moving address required", "Enter the current moving address.");
+      return Alert.alert(
+        "Moving address required",
+        "Enter the current moving address."
+      );
     }
 
     if (isMoving && !movingTo.trim()) {
-      return Alert.alert("Destination required", "Enter the destination address.");
+      return Alert.alert(
+        "Destination required",
+        "Enter the destination address."
+      );
     }
 
     if (privateInvestigation && !investigationDetails.trim()) {
@@ -426,7 +419,10 @@ export default function NewBookingForm({
     }
 
     if (vipRequired && !vipNames.trim()) {
-      return Alert.alert("VIP information", "Please enter the VIP names or identifying information.");
+      return Alert.alert(
+        "VIP information",
+        "Please enter the VIP names or identifying information."
+      );
     }
 
     if (alcoholServed && !alcoholCredential.trim()) {
@@ -465,12 +461,8 @@ export default function NewBookingForm({
       itemsToProtect: isMoving ? itemsToProtect.trim() : "",
 
       alcoholServed,
-      alcoholRequirements: alcoholServed
-        ? alcoholRequirements.trim()
-        : "",
-      alcoholCredential: alcoholServed
-        ? alcoholCredential.trim()
-        : "",
+      alcoholRequirements: alcoholServed ? alcoholRequirements.trim() : "",
+      alcoholCredential: alcoholServed ? alcoholCredential.trim() : "",
 
       expectedGuests: expectedGuests.trim(),
       ageRestrictions: ageRestrictions.trim(),
@@ -483,7 +475,7 @@ export default function NewBookingForm({
 
       Alert.alert(
         "Request submitted",
-        "Your booking is now Pending. An admin must confirm it before it is approved.",
+        "Your request has been submitted and is awaiting admin review. Employees will be able to see it once an authorized administrator releases it for staffing.",
         [{ text: "OK", onPress: onSuccess }]
       );
     } catch (e: any) {
@@ -602,7 +594,9 @@ export default function NewBookingForm({
 
           {privateInvestigation && (
             <View style={s.conditionalBox}>
-              <Text style={s.conditionalTitle}>PRIVATE INVESTIGATION DETAILS</Text>
+              <Text style={s.conditionalTitle}>
+                PRIVATE INVESTIGATION DETAILS
+              </Text>
               {field(
                 "WHAT NEEDS TO BE INVESTIGATED?",
                 investigationDetails,
@@ -615,12 +609,14 @@ export default function NewBookingForm({
 
           {isMoving && (
             <>
-              <Text style={s.sectionHeading}>04 / MOVING SECURITY DETAILS</Text>
+              <Text style={s.sectionHeading}>
+                04 / MOVING SECURITY DETAILS
+              </Text>
               <View style={s.infoNote}>
                 <Text style={s.infoNoteTitle}>MOVING-DAY PROTECTION</Text>
                 <Text style={s.helperText}>
-                  Help us understand your move so guards can help protect
-                  your belongings, monitor access, and discourage theft.
+                  Help us understand your move so guards can help protect your
+                  belongings, monitor access, and discourage theft.
                 </Text>
               </View>
 
@@ -713,7 +709,9 @@ export default function NewBookingForm({
 
           {showGuests && (
             <>
-              <Text style={s.sectionHeading}>06 / EVENT INFORMATION</Text>
+              <Text style={s.sectionHeading}>
+                06 / EVENT INFORMATION
+              </Text>
 
               {field(
                 "EXPECTED NUMBER OF ATTENDEES",
@@ -742,7 +740,9 @@ export default function NewBookingForm({
 
           {showAlcohol && (
             <>
-              <Text style={s.sectionHeading}>07 / ALCOHOL-RELATED SECURITY</Text>
+              <Text style={s.sectionHeading}>
+                07 / ALCOHOL-RELATED SECURITY
+              </Text>
 
               <YesNoToggle
                 label="WILL ALCOHOL BE SERVED AT THE EVENT?"
@@ -754,7 +754,9 @@ export default function NewBookingForm({
 
               {alcoholServed && (
                 <View style={s.conditionalBox}>
-                  <Text style={s.conditionalTitle}>ALCOHOL-RELATED REQUIREMENTS</Text>
+                  <Text style={s.conditionalTitle}>
+                    ALCOHOL-RELATED REQUIREMENTS
+                  </Text>
 
                   <Dropdown
                     label="PREFERRED QUALIFICATION"
@@ -781,8 +783,8 @@ export default function NewBookingForm({
 
                   <Text style={s.helperText}>
                     Qualification preferences are subject to verification.
-                    Security personnel must only perform duties they are
-                    legally authorized and qualified to perform.
+                    Security personnel must only perform duties they are legally
+                    authorized and qualified to perform.
                   </Text>
                 </View>
               )}
@@ -799,9 +801,7 @@ export default function NewBookingForm({
             { multiline: true, textAlignVertical: "top" }
           )}
 
-          <Text style={s.label}>
-            SPECIAL INSTRUCTIONS (OPTIONAL)
-          </Text>
+          <Text style={s.label}>SPECIAL INSTRUCTIONS (OPTIONAL)</Text>
           <TextInput
             style={[s.input, s.instructionsInput]}
             placeholder="Provide any additional instructions for your booking..."
@@ -820,10 +820,12 @@ export default function NewBookingForm({
           <View style={s.pendingNote}>
             <Text style={s.pendingIcon}>◷</Text>
             <View style={{ flex: 1 }}>
-              <Text style={s.pendingTitle}>Admin confirmation required</Text>
+              <Text style={s.pendingTitle}>Your request will be posted</Text>
+
               <Text style={s.pendingBody}>
-                Your request will start as Pending. We'll update the status
-                after review.
+                A limited version of your request will appear on the Vigil
+                community feed. Your private booking information stays protected
+                until an authorized administrator requests more information.
               </Text>
             </View>
           </View>
@@ -840,9 +842,7 @@ export default function NewBookingForm({
               {saving ? (
                 <ActivityIndicator color="#fff" />
               ) : (
-                <Text style={s.submitText}>
-                  SUBMIT BOOKING REQUEST
-                </Text>
+                <Text style={s.submitText}>SUBMIT BOOKING REQUEST</Text>
               )}
             </LinearGradient>
           </TouchableOpacity>
@@ -856,9 +856,7 @@ export default function NewBookingForm({
           </TouchableOpacity>
         </View>
 
-        <Text style={s.footer}>
-          VIGIL · YOUR SAFETY, OUR PRIORITY
-        </Text>
+        <Text style={s.footer}>VIGIL · YOUR SAFETY, OUR PRIORITY</Text>
       </ScrollView>
     </KeyboardAvoidingView>
   );

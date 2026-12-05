@@ -1,4 +1,3 @@
-
 import React, { useState } from "react";
 import {
   ActivityIndicator,
@@ -21,20 +20,15 @@ import {
   registerUser,
   getUserRole,
   type UserRole,
-} from "../services/auth";import type { User } from "firebase/auth";
+} from "../services/auth";
+
 import { useTheme } from "../context/ThemeContext";
 import { fonts, palette } from "../theme";
-
-type Role =
-  | "independent_security_guard"
-  | "employee"
-  | "company_admin"
-  | "client";
 
 type AuthMode = "choice" | "login" | "role" | "register";
 
 const ROLES: {
-  id: Role;
+  id: UserRole;
   title: string;
   description: string;
   icon: keyof typeof Ionicons.glyphMap;
@@ -70,7 +64,7 @@ export default function AuthScreen() {
   const { colors } = useTheme();
 
   const [mode, setMode] = useState<AuthMode>("choice");
-  const [selectedRole, setSelectedRole] = useState<Role | null>(null);
+  const [selectedRole, setSelectedRole] = useState<UserRole | null>(null);
 
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -82,7 +76,7 @@ export default function AuthScreen() {
     setMode("role");
   }
 
-  function selectRole(role: Role) {
+  function selectRole(role: UserRole) {
     setSelectedRole(role);
     setMode("register");
   }
@@ -97,83 +91,103 @@ export default function AuthScreen() {
     setPassword("");
   }
 
+  function navigateByRole(role: UserRole) {
+    switch (role) {
+      case "company_admin":
+        router.replace("/(administrators)" as never);
+        break;
 
-async function handleSubmit() {
-  if (!email.trim() || !password) {
-    return Alert.alert(
-      "Missing information",
-      "Enter your email and password."
-    );
+      case "employee":
+        router.replace("/(employee)" as never);
+        break;
+
+      case "client":
+        router.replace("/(client)" as never);
+        break;
+
+      case "independent_security_guard":
+        Alert.alert(
+          "Coming soon",
+          "The independent security guard dashboard is not available yet."
+        );
+        break;
+
+      default:
+        Alert.alert("Account error", "Your account has an unsupported role.");
+    }
   }
 
-  if (mode === "register" && !name.trim()) {
-    return Alert.alert("Missing information", "Enter your name.");
-  }
+  async function handleSubmit() {
+    const cleanEmail = email.trim().toLowerCase();
 
-  if (mode === "register" && !selectedRole) {
-    return Alert.alert(
-      "Choose an account type",
-      "Please select your role."
-    );
-  }
-
-  try {
-    setLoading(true);
-
-let user: User;
-let role: UserRole;
-
-    if (mode === "register") {
-      if (!selectedRole) return;
-
-      user = await registerUser(
-        name,
-        email,
-        password,
-        selectedRole
-      );
-
-      role = selectedRole;
-    } else if (mode === "login") {
-      user = await loginUser(email, password);
-      role = await getUserRole(user.uid);
-    } else {
+    if (!cleanEmail || !password) {
+      Alert.alert("Missing information", "Enter your email and password.");
       return;
     }
 
-    if (role === "employee") {
-      router.replace("/(employee)");
-    } else if (role === "client") {
-      router.replace("/(client)");
-    } else {
-      Alert.alert(
-        "Coming soon",
-        "This account type is not available yet."
-      );
-    }
-  } catch (error: any) {
-    let message =
-      error?.message || "Something went wrong. Please try again.";
-
-    if (error?.code === "auth/email-already-in-use") {
-      message = "This email is already registered. Please sign in.";
-    } else if (error?.code === "auth/invalid-email") {
-      message = "Please enter a valid email address.";
-    } else if (
-      [
-        "auth/invalid-credential",
-        "auth/wrong-password",
-        "auth/user-not-found",
-      ].includes(error?.code)
-    ) {
-      message = "Your email or password is incorrect.";
+    if (mode === "register" && !name.trim()) {
+      Alert.alert("Missing information", "Enter your full name.");
+      return;
     }
 
-    Alert.alert("Unable to continue", message);
-  } finally {
-    setLoading(false);
+    if (mode === "register" && !selectedRole) {
+      Alert.alert("Choose an account type", "Please select your role.");
+      return;
+    }
+
+    if (mode !== "login" && mode !== "register") {
+      return;
+    }
+
+    try {
+      setLoading(true);
+
+      let role: UserRole;
+
+      if (mode === "register") {
+        if (!selectedRole) {
+          throw new Error("Please select an account type.");
+        }
+
+        await registerUser(name.trim(), cleanEmail, password, selectedRole);
+
+        role = selectedRole;
+      } else {
+        const user = await loginUser(cleanEmail, password);
+        role = await getUserRole(user.uid);
+      }
+
+      navigateByRole(role);
+    } catch (error: unknown) {
+      const firebaseError = error as {
+        code?: string;
+        message?: string;
+      };
+
+      let message =
+        firebaseError.message || "Something went wrong. Please try again.";
+
+      if (firebaseError.code === "auth/email-already-in-use") {
+        message = "This email is already registered. Please sign in.";
+      } else if (firebaseError.code === "auth/invalid-email") {
+        message = "Please enter a valid email address.";
+      } else if (
+        [
+          "auth/invalid-credential",
+          "auth/wrong-password",
+          "auth/user-not-found",
+        ].includes(firebaseError.code ?? "")
+      ) {
+        message = "Your email or password is incorrect.";
+      } else if (firebaseError.code === "auth/weak-password") {
+        message = "Your password must contain at least 6 characters.";
+      }
+
+      Alert.alert("Unable to continue", message);
+    } finally {
+      setLoading(false);
+    }
   }
-}
 
   const s = styles(colors);
 
@@ -187,8 +201,6 @@ let role: UserRole;
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
-        {/* BRANDING */}
-
         <View style={s.brand}>
           <LinearGradient
             colors={[palette.brand, palette.brandDark]}
@@ -199,14 +211,10 @@ let role: UserRole;
 
           <Text style={s.brandName}>VIGIL</Text>
 
-          <Text style={s.tagline}>
-            YOUR SAFETY. OUR PRIORITY.
-          </Text>
+          <Text style={s.tagline}>YOUR SAFETY. OUR PRIORITY.</Text>
         </View>
 
         <View style={s.card}>
-          {/* WELCOME SCREEN */}
-
           {mode === "choice" && (
             <>
               <Text style={s.heading}>Welcome to Vigil.</Text>
@@ -241,12 +249,10 @@ let role: UserRole;
             </>
           )}
 
-          {/* ROLE SELECTION */}
-
           {mode === "role" && (
             <>
               <TouchableOpacity onPress={goBack}>
-                <Text style={s.back}>‹  Back</Text>
+                <Text style={s.back}>‹ Back</Text>
               </TouchableOpacity>
 
               <Text style={s.stepLabel}>ACCOUNT REGISTRATION</Text>
@@ -254,8 +260,8 @@ let role: UserRole;
               <Text style={s.heading}>Join Vigil.</Text>
 
               <Text style={s.description}>
-                First, tell us how you would like to use Vigil.
-                Select the account type that best describes you.
+                First, tell us how you would like to use Vigil. Select the
+                account type that best describes you.
               </Text>
 
               <View style={s.roleList}>
@@ -267,16 +273,10 @@ let role: UserRole;
                       key={role.id}
                       activeOpacity={0.8}
                       onPress={() => selectRole(role.id)}
-                      style={[
-                        s.roleCard,
-                        selected && s.roleCardSelected,
-                      ]}
+                      style={[s.roleCard, selected && s.roleCardSelected]}
                     >
                       <View
-                        style={[
-                          s.roleIcon,
-                          selected && s.roleIconSelected,
-                        ]}
+                        style={[s.roleIcon, selected && s.roleIconSelected]}
                       >
                         <Ionicons
                           name={role.icon}
@@ -294,9 +294,7 @@ let role: UserRole;
 
                       <Ionicons
                         name={
-                          selected
-                            ? "radio-button-on"
-                            : "radio-button-off"
+                          selected ? "radio-button-on" : "radio-button-off"
                         }
                         size={22}
                         color={selected ? palette.brand : colors.muted}
@@ -312,12 +310,10 @@ let role: UserRole;
             </>
           )}
 
-          {/* LOGIN AND REGISTRATION FORM */}
-
           {(mode === "login" || mode === "register") && (
             <>
               <TouchableOpacity onPress={goBack}>
-                <Text style={s.back}>‹  Back</Text>
+                <Text style={s.back}>‹ Back</Text>
               </TouchableOpacity>
 
               <Text style={s.heading}>
@@ -334,10 +330,11 @@ let role: UserRole;
                 <TouchableOpacity
                   style={s.selectedRole}
                   onPress={() => setMode("role")}
+                  disabled={loading}
                 >
                   <Ionicons
                     name={
-                      ROLES.find((r) => r.id === selectedRole)?.icon ||
+                      ROLES.find((r) => r.id === selectedRole)?.icon ??
                       "person-outline"
                     }
                     size={19}
@@ -345,9 +342,7 @@ let role: UserRole;
                   />
 
                   <View style={{ flex: 1 }}>
-                    <Text style={s.selectedRoleLabel}>
-                      ACCOUNT TYPE
-                    </Text>
+                    <Text style={s.selectedRoleLabel}>ACCOUNT TYPE</Text>
                     <Text style={s.selectedRoleText}>
                       {ROLES.find((r) => r.id === selectedRole)?.title}
                     </Text>
@@ -429,6 +424,8 @@ let role: UserRole;
 
                 <Text
                   onPress={() => {
+                    if (loading) return;
+
                     if (mode === "login") {
                       startRegistration();
                     } else {
@@ -459,19 +456,16 @@ const styles = (c: ReturnType<typeof useTheme>["colors"]) =>
       flex: 1,
       backgroundColor: c.background,
     },
-
     scroll: {
       flexGrow: 1,
       justifyContent: "center",
       paddingHorizontal: 24,
       paddingVertical: 30,
     },
-
     brand: {
       alignItems: "center",
       marginBottom: 25,
     },
-
     logo: {
       width: 58,
       height: 58,
@@ -480,20 +474,17 @@ const styles = (c: ReturnType<typeof useTheme>["colors"]) =>
       justifyContent: "center",
       marginBottom: 10,
     },
-
     logoLetter: {
       color: "#fff",
       fontFamily: fonts.bold,
       fontSize: 31,
     },
-
     brandName: {
       color: c.text,
       fontFamily: fonts.logo,
       fontSize: 42,
       letterSpacing: 3,
     },
-
     tagline: {
       color: palette.brand,
       fontFamily: fonts.bold,
@@ -501,7 +492,6 @@ const styles = (c: ReturnType<typeof useTheme>["colors"]) =>
       letterSpacing: 1.7,
       marginTop: 4,
     },
-
     card: {
       width: "100%",
       maxWidth: 440,
@@ -512,7 +502,6 @@ const styles = (c: ReturnType<typeof useTheme>["colors"]) =>
       borderColor: c.border,
       padding: 22,
     },
-
     stepLabel: {
       color: palette.brand,
       fontFamily: fonts.bold,
@@ -520,13 +509,11 @@ const styles = (c: ReturnType<typeof useTheme>["colors"]) =>
       letterSpacing: 1.5,
       marginBottom: 8,
     },
-
     heading: {
       color: c.text,
       fontFamily: fonts.bold,
       fontSize: 24,
     },
-
     description: {
       color: c.muted,
       fontFamily: fonts.regular,
@@ -535,7 +522,6 @@ const styles = (c: ReturnType<typeof useTheme>["colors"]) =>
       marginTop: 7,
       marginBottom: 16,
     },
-
     primary: {
       minHeight: 50,
       borderRadius: 13,
@@ -543,14 +529,12 @@ const styles = (c: ReturnType<typeof useTheme>["colors"]) =>
       justifyContent: "center",
       marginTop: 10,
     },
-
     primaryText: {
       color: "#fff",
       fontFamily: fonts.bold,
       fontSize: 12,
       letterSpacing: 1.2,
     },
-
     secondary: {
       minHeight: 50,
       borderRadius: 13,
@@ -560,13 +544,11 @@ const styles = (c: ReturnType<typeof useTheme>["colors"]) =>
       justifyContent: "center",
       marginTop: 12,
     },
-
     secondaryText: {
       color: palette.brand,
       fontFamily: fonts.bold,
       fontSize: 11,
     },
-
     note: {
       color: c.muted,
       fontFamily: fonts.regular,
@@ -574,18 +556,15 @@ const styles = (c: ReturnType<typeof useTheme>["colors"]) =>
       textAlign: "center",
       marginTop: 16,
     },
-
     back: {
       color: palette.brand,
       fontFamily: fonts.semibold,
       marginBottom: 16,
     },
-
     roleList: {
       gap: 11,
       marginTop: 5,
     },
-
     roleCard: {
       flexDirection: "row",
       alignItems: "center",
@@ -597,12 +576,10 @@ const styles = (c: ReturnType<typeof useTheme>["colors"]) =>
       minHeight: 82,
       gap: 12,
     },
-
     roleCardSelected: {
       borderColor: palette.brand,
       backgroundColor: c.surfaceElevated,
     },
-
     roleIcon: {
       width: 46,
       height: 46,
@@ -611,29 +588,24 @@ const styles = (c: ReturnType<typeof useTheme>["colors"]) =>
       alignItems: "center",
       justifyContent: "center",
     },
-
     roleIconSelected: {
       backgroundColor: c.surface,
     },
-
     roleContent: {
       flex: 1,
       gap: 4,
     },
-
     roleTitle: {
       color: c.text,
       fontFamily: fonts.semibold,
       fontSize: 12,
     },
-
     roleDescription: {
       color: c.muted,
       fontFamily: fonts.regular,
       fontSize: 10,
       lineHeight: 15,
     },
-
     selectedRole: {
       flexDirection: "row",
       alignItems: "center",
@@ -645,28 +617,24 @@ const styles = (c: ReturnType<typeof useTheme>["colors"]) =>
       padding: 12,
       marginBottom: 7,
     },
-
     selectedRoleLabel: {
       color: c.muted,
       fontFamily: fonts.bold,
       fontSize: 8,
       letterSpacing: 1,
     },
-
     selectedRoleText: {
       color: c.text,
       fontFamily: fonts.semibold,
       fontSize: 11,
       marginTop: 3,
     },
-
     changeText: {
       color: palette.brand,
       fontFamily: fonts.bold,
       fontSize: 9,
       letterSpacing: 0.5,
     },
-
     label: {
       color: c.muted,
       fontFamily: fonts.bold,
@@ -675,7 +643,6 @@ const styles = (c: ReturnType<typeof useTheme>["colors"]) =>
       marginTop: 12,
       marginBottom: 7,
     },
-
     input: {
       backgroundColor: c.input,
       borderWidth: 1,
@@ -687,14 +654,12 @@ const styles = (c: ReturnType<typeof useTheme>["colors"]) =>
       fontFamily: fonts.regular,
       minHeight: 48,
     },
-
     switchRow: {
       flexDirection: "row",
       justifyContent: "center",
       alignItems: "center",
       flexWrap: "wrap",
     },
-
     footer: {
       color: c.muted,
       opacity: 0.8,

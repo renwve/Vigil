@@ -1,4 +1,3 @@
-
 import React from "react";
 import {
   ActivityIndicator,
@@ -25,15 +24,10 @@ export default function PageHeader({
   return (
     <LinearGradient
       colors={[colors.surfaceElevated, colors.background]}
-      style={[
-        styles.header,
-        { borderBottomColor: colors.border },
-      ]}
+      style={[styles.header, { borderBottomColor: colors.border }]}
     >
       <View>
-        <Text style={[styles.logo, { color: colors.text }]}>
-          VIGIL
-        </Text>
+        <Text style={[styles.logo, { color: colors.text }]}>VIGIL</Text>
 
         <Text style={[styles.subtitle, { color: colors.muted }]}>
           SECURITY SERVICES

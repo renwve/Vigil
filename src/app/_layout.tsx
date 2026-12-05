@@ -18,6 +18,7 @@ function AppStack() {
       <Stack.Screen name="index" />
       <Stack.Screen name="(client)" />
       <Stack.Screen name="(employee)" />
+      <Stack.Screen name="(administrators)"/>
     </Stack>
   );
 }
