@@ -353,7 +353,6 @@ const styles = (c: any) =>
       fontSize: 11,
       lineHeight: 17,
       marginTop: 5,
-      marginBottom:13.5
     },
     loading: {
       paddingVertical: 45,

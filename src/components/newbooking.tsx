@@ -1003,7 +1003,7 @@ const styles = (c: ReturnType<typeof useTheme>["colors"]) =>
       fontSize: 11,
       lineHeight: 17,
       marginTop: 5,
-      marginBottom: 33,
+      marginBottom: 25,
     },
 
     form: {
