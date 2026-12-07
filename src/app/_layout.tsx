@@ -45,5 +45,4 @@ export default function RootLayout() {
       <AppStack />
     </ThemeProvider>
   );
->>>>>>> renspace
 }
