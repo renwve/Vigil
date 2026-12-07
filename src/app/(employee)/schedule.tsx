@@ -88,15 +88,19 @@ const getMonthLabel = (date: Date): string =>
   });
 
 const getCalendarDays = (month: Date): Date[] => {
-  const firstDay = new Date(month.getFullYear(), month.getMonth(), 1);
+  const year = month.getFullYear();
+  const monthIndex = month.getMonth();
 
-  const start = new Date(
-    firstDay.getFullYear(),
-    firstDay.getMonth(),
-    firstDay.getDate() - firstDay.getDay()
-  );
+  const firstDay = new Date(year, monthIndex, 1);
+  const daysInMonth = new Date(year, monthIndex + 1, 0).getDate();
 
-  return Array.from({ length: 42 }, (_, index) => {
+  const leadingDays = firstDay.getDay();
+  const totalDays = leadingDays + daysInMonth;
+  const weeksNeeded = Math.ceil(totalDays / 7);
+
+  const start = new Date(year, monthIndex, 1 - leadingDays);
+
+  return Array.from({ length: weeksNeeded * 7 }, (_, index) => {
     const date = new Date(start);
     date.setDate(start.getDate() + index);
     return date;
@@ -242,7 +246,6 @@ export default function EmployeeScheduleScreen() {
     const now = new Date();
 
     setMonth(new Date(now.getFullYear(), now.getMonth(), 1));
-
     setSelectedDate(toDateKey(now));
   };
 
@@ -383,11 +386,7 @@ export default function EmployeeScheduleScreen() {
         key={dateKey}
         activeOpacity={0.75}
         onPress={() => setSelectedDate(dateKey)}
-        style={[
-          s.calendarDay,
-          !isCurrentMonth && s.outsideMonth,
-          isSelected && s.selectedCalendarDay,
-        ]}
+        style={[s.calendarDay, !isCurrentMonth && s.outsideMonth]}
       >
         <View
           style={[
@@ -440,7 +439,6 @@ export default function EmployeeScheduleScreen() {
         contentContainerStyle={s.content}
         showsVerticalScrollIndicator={false}
       >
-        <Text style={s.eyebrow}>EMPLOYEE WORKSPACE</Text>
         <Text style={s.heading}>My Schedule</Text>
         <Text style={s.subtitle}>
           Keep track of your shifts and let your employer know when you're
@@ -460,7 +458,7 @@ export default function EmployeeScheduleScreen() {
             <View style={s.calendarCard}>
               <View style={s.calendarHeader}>
                 <View>
-                  <Text style={s.sectionLabel}>MY CALENDAR</Text>
+                  <Text style={s.sectionLabel}>My calendar</Text>
                   <Text style={s.monthTitle}>{getMonthLabel(month)}</Text>
                 </View>
 
@@ -477,7 +475,7 @@ export default function EmployeeScheduleScreen() {
                   </TouchableOpacity>
 
                   <TouchableOpacity onPress={goToToday} style={s.todayButton}>
-                    <Text style={s.todayButtonText}>TODAY</Text>
+                    <Text style={s.todayButtonText}>Today</Text>
                   </TouchableOpacity>
 
                   <TouchableOpacity
@@ -494,11 +492,13 @@ export default function EmployeeScheduleScreen() {
               </View>
 
               <View style={s.weekHeader}>
-                {["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"].map((day) => (
-                  <Text key={day} style={s.weekHeaderText}>
-                    {day}
-                  </Text>
-                ))}
+                {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map(
+                  (day) => (
+                    <Text key={day} style={s.weekHeaderText}>
+                      {day}
+                    </Text>
+                  )
+                )}
               </View>
 
               <View style={s.calendarGrid}>
@@ -523,7 +523,7 @@ export default function EmployeeScheduleScreen() {
 
             <View style={s.sectionHeadingRow}>
               <View style={{ flex: 1 }}>
-                <Text style={s.sectionLabel}>SELECTED DATE</Text>
+                <Text style={s.sectionLabel}>Selected date</Text>
                 <Text style={s.selectedDateTitle}>
                   {formatDate(selectedDate)}
                 </Text>
@@ -556,10 +556,10 @@ export default function EmployeeScheduleScreen() {
                   ]}
                 >
                   {selectedShifts.length > 0
-                    ? "ON SHIFT"
+                    ? "On shift"
                     : isSelectedDateAvailable
-                    ? "AVAILABLE"
-                    : "UNAVAILABLE"}
+                    ? "Available"
+                    : "Unavailable"}
                 </Text>
               </View>
             </View>
@@ -590,7 +590,7 @@ export default function EmployeeScheduleScreen() {
                     <Text style={s.shiftTime}>
                       {formatTime(shift.startTime)} – {formatTime(shift.endTime)}
                     </Text>
-                    <Text style={s.tapHint}>TAP TO VIEW IN MY SHIFTS</Text>
+                    <Text style={s.tapHint}>Tap to view in My Shifts</Text>
                   </View>
 
                   <Ionicons
@@ -636,8 +636,8 @@ export default function EmployeeScheduleScreen() {
                   />
                   <Text style={s.unavailableButtonText}>
                     {isSelectedDateUnavailable
-                      ? "DATE ALREADY MARKED UNAVAILABLE"
-                      : "MARK SELECTED DATE UNAVAILABLE"}
+                      ? "Date already marked unavailable"
+                      : "Mark selected date unavailable"}
                   </Text>
                 </>
               )}
@@ -647,8 +647,8 @@ export default function EmployeeScheduleScreen() {
 
             <View style={s.sectionHeadingRow}>
               <View style={{ flex: 1 }}>
-                <Text style={s.sectionLabel}>RECURRING AVAILABILITY</Text>
-                <Text style={s.sectionTitle}>Weekly Availability</Text>
+                <Text style={s.sectionLabel}>Recurring availability</Text>
+                <Text style={s.sectionTitle}>Weekly availability</Text>
                 <Text style={s.sectionDescription}>
                   Choose the days you are normally available to work.
                 </Text>
@@ -703,8 +703,8 @@ export default function EmployeeScheduleScreen() {
 
             <View style={s.sectionHeadingRow}>
               <View style={{ flex: 1 }}>
-                <Text style={s.sectionLabel}>DATE EXCEPTIONS</Text>
-                <Text style={s.sectionTitle}>Unavailable Dates</Text>
+                <Text style={s.sectionLabel}>Date exceptions</Text>
+                <Text style={s.sectionTitle}>Unavailable dates</Text>
               </View>
 
               <Text style={s.countText}>{unavailableDates.length}</Text>
@@ -747,7 +747,7 @@ export default function EmployeeScheduleScreen() {
           </>
         )}
 
-        <Text style={s.footer}>VIGIL · YOUR SAFETY, OUR PRIORITY</Text>
+        <Text style={s.footer}>Protection when you need it most.</Text>
       </ScrollView>
     </View>
   );
@@ -801,22 +801,16 @@ const styles = (c: ReturnType<typeof useTheme>["colors"]) =>
     },
 
     content: {
-      padding: 20,
-      paddingBottom: 45,
-    },
-
-    eyebrow: {
-      color: palette.brand,
-      fontFamily: fonts.bold,
-      fontSize: 9,
-      letterSpacing: 1.5,
+      paddingHorizontal: 18,
+      paddingTop: 19,
+      paddingBottom: 28,
     },
 
     heading: {
       color: c.text,
       fontFamily: fonts.bold,
-      fontSize: 29,
-      marginTop: 5,
+      fontSize: 25,
+      marginTop: 0,
     },
 
     subtitle: {
@@ -824,7 +818,7 @@ const styles = (c: ReturnType<typeof useTheme>["colors"]) =>
       fontFamily: fonts.regular,
       fontSize: 11,
       lineHeight: 17,
-      marginTop: 6,
+      marginTop: 5,
       marginBottom: 20,
     },
 
@@ -832,7 +826,7 @@ const styles = (c: ReturnType<typeof useTheme>["colors"]) =>
       backgroundColor: c.surface,
       borderWidth: 1,
       borderColor: c.border,
-      borderRadius: 18,
+      borderRadius: 16,
       padding: 14,
     },
 
@@ -840,20 +834,20 @@ const styles = (c: ReturnType<typeof useTheme>["colors"]) =>
       flexDirection: "row",
       alignItems: "center",
       justifyContent: "space-between",
-      marginBottom: 18,
+      marginBottom: 16,
     },
 
     sectionLabel: {
       color: c.muted,
       fontFamily: fonts.bold,
       fontSize: 8,
-      letterSpacing: 1.2,
+      letterSpacing: 0.4,
     },
 
     monthTitle: {
       color: c.text,
       fontFamily: fonts.bold,
-      fontSize: 18,
+      fontSize: 17,
       marginTop: 5,
     },
 
@@ -883,7 +877,7 @@ const styles = (c: ReturnType<typeof useTheme>["colors"]) =>
       color: palette.brand,
       fontFamily: fonts.bold,
       fontSize: 8,
-      letterSpacing: 0.5,
+      letterSpacing: 0.2,
     },
 
     weekHeader: {
@@ -895,7 +889,7 @@ const styles = (c: ReturnType<typeof useTheme>["colors"]) =>
       width: `${100 / 7}%`,
       color: c.muted,
       textAlign: "center",
-      fontFamily: fonts.bold,
+      fontFamily: fonts.medium,
       fontSize: 8,
     },
 
@@ -909,15 +903,10 @@ const styles = (c: ReturnType<typeof useTheme>["colors"]) =>
       minHeight: 61,
       alignItems: "center",
       paddingTop: 5,
-      borderRadius: 9,
     },
 
     outsideMonth: {
       opacity: 0.35,
-    },
-
-    selectedCalendarDay: {
-      backgroundColor: c.surfaceElevated,
     },
 
     dayNumberCircle: {
@@ -935,6 +924,7 @@ const styles = (c: ReturnType<typeof useTheme>["colors"]) =>
 
     selectedDayCircle: {
       backgroundColor: palette.brand,
+      borderRadius: 14,
     },
 
     dayNumber: {
@@ -1004,7 +994,7 @@ const styles = (c: ReturnType<typeof useTheme>["colors"]) =>
       flexDirection: "row",
       alignItems: "center",
       justifyContent: "space-between",
-      marginTop: 24,
+      marginTop: 20,
       marginBottom: 12,
     },
 
@@ -1024,19 +1014,19 @@ const styles = (c: ReturnType<typeof useTheme>["colors"]) =>
     availabilityBadgeText: {
       fontFamily: fonts.bold,
       fontSize: 7,
-      letterSpacing: 0.5,
+      letterSpacing: 0.2,
     },
 
     shiftCard: {
       backgroundColor: c.surface,
       borderWidth: 1,
       borderColor: c.border,
-      borderRadius: 15,
-      padding: 13,
+      borderRadius: 16,
+      padding: 14,
       flexDirection: "row",
       alignItems: "center",
       gap: 11,
-      marginBottom: 9,
+      marginBottom: 12,
     },
 
     shiftIcon: {
@@ -1072,7 +1062,7 @@ const styles = (c: ReturnType<typeof useTheme>["colors"]) =>
       color: palette.brand,
       fontFamily: fonts.bold,
       fontSize: 7,
-      letterSpacing: 0.6,
+      letterSpacing: 0.2,
       marginTop: 7,
     },
 
@@ -1080,8 +1070,8 @@ const styles = (c: ReturnType<typeof useTheme>["colors"]) =>
       backgroundColor: c.surface,
       borderWidth: 1,
       borderColor: c.border,
-      borderRadius: 15,
-      padding: 22,
+      borderRadius: 16,
+      padding: 20,
       alignItems: "center",
     },
 
@@ -1110,6 +1100,7 @@ const styles = (c: ReturnType<typeof useTheme>["colors"]) =>
       flexDirection: "row",
       gap: 8,
       marginTop: 12,
+      paddingHorizontal: 12,
     },
 
     disabledButton: {
@@ -1120,13 +1111,14 @@ const styles = (c: ReturnType<typeof useTheme>["colors"]) =>
       color: "#FFFFFF",
       fontFamily: fonts.bold,
       fontSize: 8,
-      letterSpacing: 0.6,
+      letterSpacing: 0.2,
+      textAlign: "center",
     },
 
     sectionTitle: {
       color: c.text,
       fontFamily: fonts.bold,
-      fontSize: 17,
+      fontSize: 15,
       marginTop: 5,
     },
 
@@ -1142,7 +1134,7 @@ const styles = (c: ReturnType<typeof useTheme>["colors"]) =>
       backgroundColor: c.surface,
       borderWidth: 1,
       borderColor: c.border,
-      borderRadius: 15,
+      borderRadius: 16,
       paddingHorizontal: 13,
     },
 
@@ -1230,8 +1222,8 @@ const styles = (c: ReturnType<typeof useTheme>["colors"]) =>
       color: c.muted,
       fontFamily: fonts.medium,
       fontSize: 8,
-      letterSpacing: 1,
+      letterSpacing: 0,
       textAlign: "center",
-      marginTop: 30,
+      marginTop: 25,
     },
   });

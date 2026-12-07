@@ -1,3 +1,4 @@
+
 import React, { useMemo } from "react";
 import {
   ActivityIndicator,
@@ -43,7 +44,6 @@ type HomeFeedProps = {
 };
 
 export default function HomeFeed({
-  name,
   subtitle,
   items,
   loading,
@@ -54,13 +54,6 @@ export default function HomeFeed({
 }: HomeFeedProps) {
   const { colors } = useTheme();
   const s = useMemo(() => styles(colors), [colors]);
-
-  const initials = name
-    .split(" ")
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0].toUpperCase())
-    .join("");
 
   function formatDate(date?: string) {
     if (!date) return "Date not provided";
@@ -161,29 +154,8 @@ export default function HomeFeed({
       >
         <View style={s.welcomeRow}>
           <View style={s.welcomeText}>
-            <Text style={s.title}>Welcome back, {name}</Text>
+            <Text style={s.title}>Home</Text>
             <Text style={s.subtitle}>{subtitle}</Text>
-          </View>
-
-          <View style={s.avatar}>
-            <Text style={s.avatarText}>{initials || "V"}</Text>
-          </View>
-        </View>
-
-        <View style={s.sectionHeader}>
-          <View>
-            <Text style={s.sectionTitle}>Latest activity</Text>
-            <Text style={s.sectionSubtitle}>
-              Updates and security requests
-            </Text>
-          </View>
-
-          <View style={s.feedIcon}>
-            <Ionicons
-              name="newspaper-outline"
-              size={18}
-              color={palette.brand}
-            />
           </View>
         </View>
 
@@ -200,7 +172,7 @@ export default function HomeFeed({
                 color={palette.danger}
               />
             </View>
-            <Text style={s.emptyTitle}>Unable to load activity</Text>
+            <Text style={s.emptyTitle}>Unable to load listings</Text>
             <Text style={s.emptyText}>{error}</Text>
           </View>
         ) : items.length === 0 ? (
@@ -222,23 +194,9 @@ export default function HomeFeed({
             return (
               <View key={item.id} style={s.postCard}>
                 <View style={s.postHeader}>
-                  <View style={s.personAvatar}>
-                    <Text style={s.personAvatarText}>
-                      {item.personName
-                        .split(" ")
-                        .filter(Boolean)
-                        .slice(0, 2)
-                        .map((part) => part[0].toUpperCase())
-                        .join("") || "V"}
-                    </Text>
-                  </View>
-
-                  <View style={s.personDetails}>
-                    <Text style={s.personName}>{item.personName}</Text>
-                    <Text style={s.personSubtitle}>
-                      {item.personSubtitle}
-                    </Text>
-                  </View>
+                  <Text style={s.personName} numberOfLines={1}>
+                    {item.personName}
+                  </Text>
 
                   <View
                     style={[
@@ -343,7 +301,7 @@ export default function HomeFeed({
                     ) : (
                       <>
                         <Text style={s.actionText}>
-                          {item.actionLabel || "VIEW"}
+                          {item.actionLabel || "View"}
                         </Text>
                         <Ionicons
                           name="arrow-forward"
@@ -359,7 +317,9 @@ export default function HomeFeed({
           })
         )}
 
-        <Text style={s.footer}>VIGIL · YOUR SAFETY, OUR PRIORITY</Text>
+        <Text style={s.footer}>
+          Protection when you need it most.
+        </Text>
       </ScrollView>
     </View>
   );
@@ -372,15 +332,12 @@ const styles = (c: any) =>
       backgroundColor: c.background,
     },
     content: {
-      padding: 20,
-      paddingBottom: 35,
+      paddingHorizontal: 18,
+      paddingTop: 19,
+      paddingBottom: 28,
     },
     welcomeRow: {
-      flexDirection: "row",
-      alignItems: "center",
-      justifyContent: "space-between",
-      marginBottom: 25,
-      gap: 12,
+      marginBottom: 20,
     },
     welcomeText: {
       flex: 1,
@@ -393,52 +350,10 @@ const styles = (c: any) =>
     subtitle: {
       color: c.muted,
       fontFamily: fonts.regular,
-      fontSize: 10,
-      lineHeight: 16,
-      marginTop: 6,
-      maxWidth: 260,
-    },
-    avatar: {
-      width: 49,
-      height: 49,
-      borderRadius: 17,
-      backgroundColor: c.surface,
-      borderWidth: 1,
-      borderColor: c.border,
-      alignItems: "center",
-      justifyContent: "center",
-    },
-    avatarText: {
-      color: palette.brand,
-      fontFamily: fonts.bold,
-      fontSize: 13,
-    },
-    sectionHeader: {
-      flexDirection: "row",
-      alignItems: "center",
-      justifyContent: "space-between",
-      marginBottom: 13,
-    },
-    sectionTitle: {
-      color: c.text,
-      fontFamily: fonts.bold,
-      fontSize: 14,
-    },
-    sectionSubtitle: {
-      color: c.muted,
-      fontFamily: fonts.regular,
-      fontSize: 9,
-      marginTop: 3,
-    },
-    feedIcon: {
-      width: 37,
-      height: 37,
-      borderRadius: 12,
-      backgroundColor: c.surface,
-      borderWidth: 1,
-      borderColor: c.border,
-      alignItems: "center",
-      justifyContent: "center",
+      fontSize: 11,
+      lineHeight: 17,
+      marginTop: 5,
+      marginBottom:13.5
     },
     loading: {
       paddingVertical: 45,
@@ -448,43 +363,21 @@ const styles = (c: any) =>
       backgroundColor: c.surface,
       borderWidth: 1,
       borderColor: c.border,
-      borderRadius: 17,
-      padding: 15,
-      marginBottom: 13,
+      borderRadius: 16,
+      padding: 14,
+      marginBottom: 12,
     },
     postHeader: {
       flexDirection: "row",
       alignItems: "center",
-      gap: 9,
-    },
-    personAvatar: {
-      width: 40,
-      height: 40,
-      borderRadius: 14,
-      backgroundColor: c.surfaceElevated,
-      borderWidth: 1,
-      borderColor: c.border,
-      alignItems: "center",
-      justifyContent: "center",
-    },
-    personAvatarText: {
-      color: palette.brand,
-      fontFamily: fonts.bold,
-      fontSize: 11,
-    },
-    personDetails: {
-      flex: 1,
+      justifyContent: "space-between",
+      gap: 10,
     },
     personName: {
       color: c.text,
-      fontFamily: fonts.semibold,
-      fontSize: 11,
-    },
-    personSubtitle: {
-      color: c.muted,
-      fontFamily: fonts.regular,
-      fontSize: 9,
-      marginTop: 3,
+      fontFamily: fonts.bold,
+      fontSize: 13,
+      flex: 1,
     },
     statusBadge: {
       borderRadius: 7,
@@ -499,7 +392,7 @@ const styles = (c: any) =>
     divider: {
       height: 1,
       backgroundColor: c.border,
-      marginVertical: 13,
+      marginVertical: 10,
     },
     eventType: {
       color: c.text,
@@ -510,29 +403,29 @@ const styles = (c: any) =>
       color: palette.brand,
       fontFamily: fonts.semibold,
       fontSize: 10,
-      marginTop: 4,
+      marginTop: 3,
     },
     description: {
       color: c.muted,
       fontFamily: fonts.regular,
       fontSize: 10,
-      lineHeight: 16,
-      marginTop: 10,
+      lineHeight: 15,
+      marginTop: 8,
     },
     detailsContainer: {
       flexDirection: "row",
       flexWrap: "wrap",
       borderTopWidth: 1,
       borderTopColor: c.border,
-      marginTop: 14,
-      paddingTop: 13,
-      rowGap: 14,
+      marginTop: 11,
+      paddingTop: 11,
+      rowGap: 12,
     },
     detailItem: {
       width: "50%",
       flexDirection: "row",
       alignItems: "flex-start",
-      gap: 8,
+      gap: 7,
       paddingRight: 5,
     },
     detailText: {
@@ -542,29 +435,30 @@ const styles = (c: any) =>
       color: c.muted,
       fontFamily: fonts.bold,
       fontSize: 7,
-      letterSpacing: 0.6,
+      letterSpacing: 0.5,
     },
     detailValue: {
       color: c.text,
       fontFamily: fonts.medium,
       fontSize: 9,
-      marginTop: 4,
+      marginTop: 3,
     },
     actionButton: {
-      minHeight: 41,
+      minHeight: 40,
       borderRadius: 10,
       backgroundColor: palette.brand,
       flexDirection: "row",
       alignItems: "center",
       justifyContent: "center",
       gap: 9,
-      marginTop: 15,
+      marginTop: 13,
     },
     actionText: {
       color: "#FFFFFF",
       fontFamily: fonts.bold,
       fontSize: 9,
-      letterSpacing: 0.5,
+      letterSpacing: 0.3,
+      textTransform: "capitalize",
     },
     actionDisabled: {
       opacity: 0.6,
@@ -573,14 +467,14 @@ const styles = (c: any) =>
       backgroundColor: c.surface,
       borderWidth: 1,
       borderColor: c.border,
-      borderRadius: 17,
-      padding: 28,
+      borderRadius: 16,
+      padding: 25,
       alignItems: "center",
     },
     emptyIcon: {
-      width: 52,
-      height: 52,
-      borderRadius: 16,
+      width: 48,
+      height: 48,
+      borderRadius: 15,
       backgroundColor: c.surfaceElevated,
       alignItems: "center",
       justifyContent: "center",
@@ -589,7 +483,8 @@ const styles = (c: any) =>
       color: c.text,
       fontFamily: fonts.bold,
       fontSize: 13,
-      marginTop: 12,
+      marginTop: 11,
+      textAlign: "center",
     },
     emptyText: {
       color: c.muted,
@@ -602,8 +497,7 @@ const styles = (c: any) =>
     footer: {
       color: c.muted,
       fontFamily: fonts.medium,
-      fontSize: 8,
-      letterSpacing: 0.8,
+      fontSize: 9,
       textAlign: "center",
       marginTop: 15,
     },

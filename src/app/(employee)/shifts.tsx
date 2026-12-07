@@ -1,3 +1,4 @@
+
 import React, { useEffect, useMemo, useState } from "react";
 import {
   ActivityIndicator,
@@ -188,14 +189,14 @@ export default function ShiftsScreen() {
                   { color: assigned ? palette.success : palette.brand },
                 ]}
               >
-                {assigned ? "ACCEPTED" : "AVAILABLE"}
+                {assigned ? "Accepted" : "Available"}
               </Text>
             </View>
             <Ionicons
               name={expanded ? "chevron-up" : "chevron-down"}
               size={16}
               color={colors.muted}
-              style={{ marginTop: 10 }}
+              style={{ marginTop: 9 }}
             />
           </View>
         </TouchableOpacity>
@@ -218,28 +219,28 @@ export default function ShiftsScreen() {
             <View style={s.separator} />
             {shift.details ? (
               <Detail
-                label="BOOKING DETAILS"
+                label="Booking details"
                 value={shift.details}
                 colors={colors}
               />
             ) : null}
             {shift.instructions ? (
               <Detail
-                label="SPECIAL INSTRUCTIONS"
+                label="Special instructions"
                 value={shift.instructions}
                 colors={colors}
               />
             ) : null}
             {shift.uniformRequired ? (
               <Detail
-                label="UNIFORM"
+                label="Uniform"
                 value="Uniform required"
                 colors={colors}
               />
             ) : null}
             {shift.privateInvestigation && (
               <Detail
-                label="PRIVATE INVESTIGATION"
+                label="Private investigation"
                 value={
                   shift.investigationDetails ||
                   "Additional details will be provided by the employer."
@@ -249,14 +250,14 @@ export default function ShiftsScreen() {
             )}
             {shift.vipRequired && (
               <Detail
-                label="VIP PROTECTION"
+                label="VIP protection"
                 value={shift.vipDetails || "VIP protection required."}
                 colors={colors}
               />
             )}
             {assigned ? (
               <Detail
-                label="YOUR CLOCK STATUS"
+                label="Your clock status"
                 value={clockStatus}
                 colors={colors}
               />
@@ -286,7 +287,7 @@ export default function ShiftsScreen() {
                   size={17}
                   color="#FFFFFF"
                 />
-                <Text style={s.acceptText}>I CAN TAKE THIS SHIFT</Text>
+                <Text style={s.acceptText}>I can take this shift</Text>
               </>
             )}
           </TouchableOpacity>
@@ -300,7 +301,7 @@ export default function ShiftsScreen() {
               color={palette.success}
             />
             <Text style={s.acceptedFooterText}>
-              YOU ACCEPTED THIS SHIFT
+              You accepted this shift
             </Text>
           </View>
         )}
@@ -315,11 +316,12 @@ export default function ShiftsScreen() {
         contentContainerStyle={s.content}
         showsVerticalScrollIndicator={false}
       >
-        <Text style={s.eyebrow}>EMPLOYEE WORKSPACE</Text>
-        <Text style={s.heading}>My Shifts</Text>
-        <Text style={s.subtitle}>
-          Browse available assignments and manage the shifts you've accepted.
-        </Text>
+        <View style={s.headingContainer}>
+          <Text style={s.heading}>My Shifts</Text>
+          <Text style={s.subtitle}>
+            Browse available assignments and manage the shifts you've accepted.
+          </Text>
+        </View>
 
         {loading ? (
           <ActivityIndicator
@@ -330,7 +332,7 @@ export default function ShiftsScreen() {
         ) : (
           <>
             <SectionTitle
-              title="AVAILABLE SHIFTS"
+              title="Available shifts"
               count={available.length}
               colors={colors}
             />
@@ -346,7 +348,7 @@ export default function ShiftsScreen() {
             )}
 
             <SectionTitle
-              title="MY ACCEPTED SHIFTS"
+              title="My accepted shifts"
               count={myShifts.length}
               colors={colors}
             />
@@ -363,7 +365,7 @@ export default function ShiftsScreen() {
           </>
         )}
 
-        <Text style={s.footer}>VIGIL · YOUR SAFETY, OUR PRIORITY</Text>
+        <Text style={s.footer}>Protection when you need it most.</Text>
       </ScrollView>
     </View>
   );
@@ -380,30 +382,27 @@ function Detail({
 }) {
   return (
     <View style={{ marginBottom: 12 }}>
-      <Text
-        style={{
-          color: colors.muted,
-          fontFamily: fonts.bold,
-          fontSize: 8,
-          letterSpacing: 1,
-        }}
-      >
-        {label}
-      </Text>
-      <Text
-        style={{
-          color: colors.text,
-          fontFamily: fonts.regular,
-          fontSize: 10,
-          lineHeight: 16,
-          marginTop: 4,
-        }}
-      >
-        {value}
-      </Text>
+      <Text style={detailStyles.label(colors)}>{label}</Text>
+      <Text style={detailStyles.value(colors)}>{value}</Text>
     </View>
   );
 }
+
+const detailStyles = {
+  label: (colors: ReturnType<typeof useTheme>["colors"]) => ({
+    color: colors.muted,
+    fontFamily: fonts.bold,
+    fontSize: 9,
+    letterSpacing: 0.4,
+  }),
+  value: (colors: ReturnType<typeof useTheme>["colors"]) => ({
+    color: colors.text,
+    fontFamily: fonts.regular,
+    fontSize: 10,
+    lineHeight: 16,
+    marginTop: 4,
+  }),
+};
 
 function SectionTitle({
   title,
@@ -415,33 +414,32 @@ function SectionTitle({
   colors: ReturnType<typeof useTheme>["colors"];
 }) {
   return (
-    <View
-      style={{
-        flexDirection: "row",
-        justifyContent: "space-between",
-        alignItems: "center",
-        marginTop: 24,
-        marginBottom: 12,
-      }}
-    >
-      <Text
-        style={{
-          color: colors.muted,
-          fontFamily: fonts.bold,
-          fontSize: 9,
-          letterSpacing: 1.1,
-        }}
-      >
-        {title}
-      </Text>
-      <Text
-        style={{ color: palette.brand, fontFamily: fonts.bold, fontSize: 11 }}
-      >
-        {count}
-      </Text>
+    <View style={sectionStyles.container}>
+      <Text style={sectionStyles.title(colors)}>{title}</Text>
+      <Text style={sectionStyles.count}>{count}</Text>
     </View>
   );
 }
+
+const sectionStyles = {
+  container: {
+    flexDirection: "row" as const,
+    justifyContent: "space-between" as const,
+    alignItems: "center" as const,
+    marginTop: 22,
+    marginBottom: 11,
+  },
+  title: (colors: ReturnType<typeof useTheme>["colors"]) => ({
+    color: colors.muted,
+    fontFamily: fonts.bold,
+    fontSize: 11,
+  }),
+  count: {
+    color: palette.brand,
+    fontFamily: fonts.bold,
+    fontSize: 11,
+  },
+};
 
 function EmptyState({
   icon,
@@ -460,8 +458,8 @@ function EmptyState({
         backgroundColor: colors.surface,
         borderWidth: 1,
         borderColor: colors.border,
-        borderRadius: 17,
-        padding: 25,
+        borderRadius: 16,
+        padding: 22,
         alignItems: "center",
       }}
     >
@@ -494,26 +492,29 @@ function EmptyState({
 
 const styles = (c: ReturnType<typeof useTheme>["colors"]) =>
   StyleSheet.create({
-    container: { flex: 1, backgroundColor: c.background },
-    content: { padding: 20, paddingBottom: 40 },
-    eyebrow: {
-      color: palette.brand,
-      fontFamily: fonts.bold,
-      fontSize: 9,
-      letterSpacing: 1.5,
+    container: {
+      flex: 1,
+      backgroundColor: c.background,
+    },
+    content: {
+      paddingHorizontal: 18,
+      paddingTop: 19,
+      paddingBottom: 28,
+    },
+    headingContainer: {
+      marginBottom: 20,
     },
     heading: {
       color: c.text,
       fontFamily: fonts.bold,
-      fontSize: 29,
-      marginTop: 5,
+      fontSize: 25,
     },
     subtitle: {
       color: c.muted,
       fontFamily: fonts.regular,
       fontSize: 11,
       lineHeight: 17,
-      marginTop: 6,
+      marginTop: 5,
     },
     card: {
       backgroundColor: c.surface,
@@ -523,52 +524,92 @@ const styles = (c: ReturnType<typeof useTheme>["colors"]) =>
       marginBottom: 12,
       overflow: "hidden",
     },
-    cardHeader: { flexDirection: "row", alignItems: "center", padding: 14 },
+    cardHeader: {
+      flexDirection: "row",
+      alignItems: "center",
+      padding: 14,
+    },
     iconBox: {
-      width: 43,
-      height: 43,
-      borderRadius: 13,
+      width: 40,
+      height: 40,
+      borderRadius: 12,
       backgroundColor: c.surfaceElevated,
       alignItems: "center",
       justifyContent: "center",
       marginRight: 11,
     },
-    headerText: { flex: 1 },
-    cardTitle: { color: c.text, fontFamily: fonts.bold, fontSize: 13 },
+    headerText: {
+      flex: 1,
+    },
+    cardTitle: {
+      color: c.text,
+      fontFamily: fonts.bold,
+      fontSize: 13,
+    },
     cardSubtitle: {
       color: c.muted,
       fontFamily: fonts.medium,
       fontSize: 10,
-      marginTop: 4,
+      marginTop: 3,
     },
     dateText: {
       color: c.muted,
       fontFamily: fonts.regular,
       fontSize: 9,
-      marginTop: 6,
+      marginTop: 5,
     },
-    headerRight: { alignItems: "flex-end", marginLeft: 5 },
-    statusPill: { borderRadius: 8, paddingHorizontal: 8, paddingVertical: 6 },
-    statusText: { fontFamily: fonts.bold, fontSize: 7, letterSpacing: 0.5 },
-    cardDetails: { paddingHorizontal: 15, paddingBottom: 14 },
-    infoRow: { flexDirection: "row", alignItems: "center", gap: 8, marginTop: 7 },
-    infoText: { flex: 1, color: c.muted, fontFamily: fonts.regular, fontSize: 10 },
-    expanded: { paddingHorizontal: 15, paddingBottom: 14 },
-    separator: { height: 1, backgroundColor: c.border, marginBottom: 14 },
+    headerRight: {
+      alignItems: "flex-end",
+      marginLeft: 5,
+    },
+    statusPill: {
+      borderRadius: 7,
+      paddingHorizontal: 8,
+      paddingVertical: 6,
+    },
+    statusText: {
+      fontFamily: fonts.bold,
+      fontSize: 8,
+    },
+    cardDetails: {
+      paddingHorizontal: 15,
+      paddingBottom: 13,
+    },
+    infoRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 8,
+      marginTop: 7,
+    },
+    infoText: {
+      flex: 1,
+      color: c.muted,
+      fontFamily: fonts.regular,
+      fontSize: 10,
+    },
+    expanded: {
+      paddingHorizontal: 15,
+      paddingBottom: 14,
+    },
+    separator: {
+      height: 1,
+      backgroundColor: c.border,
+      marginBottom: 13,
+    },
     notice: {
       color: c.muted,
       fontFamily: fonts.regular,
-      fontSize: 9,
-      lineHeight: 15,
+      fontSize: 10,
+      lineHeight: 16,
       backgroundColor: c.surfaceElevated,
       padding: 11,
       borderRadius: 10,
     },
     acceptButton: {
-      minHeight: 45,
+      minHeight: 42,
       marginHorizontal: 14,
       marginBottom: 14,
-      borderRadius: 11,
+      borderRadius: 10,
       backgroundColor: palette.brand,
       flexDirection: "row",
       alignItems: "center",
@@ -578,30 +619,27 @@ const styles = (c: ReturnType<typeof useTheme>["colors"]) =>
     acceptText: {
       color: "#FFFFFF",
       fontFamily: fonts.bold,
-      fontSize: 9,
-      letterSpacing: 0.8,
+      fontSize: 10,
     },
     acceptedFooter: {
       flexDirection: "row",
       alignItems: "center",
       gap: 7,
       paddingHorizontal: 15,
-      paddingVertical: 13,
+      paddingVertical: 12,
       borderTopWidth: 1,
       borderTopColor: c.border,
     },
     acceptedFooterText: {
       color: palette.success,
       fontFamily: fonts.bold,
-      fontSize: 8,
-      letterSpacing: 0.8,
+      fontSize: 9,
     },
     footer: {
       color: c.muted,
       fontFamily: fonts.medium,
-      fontSize: 8,
-      letterSpacing: 1,
+      fontSize: 9,
       textAlign: "center",
-      marginTop: 28,
+      marginTop: 15,
     },
   });

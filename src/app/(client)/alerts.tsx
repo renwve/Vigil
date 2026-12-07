@@ -36,7 +36,6 @@ export default function AlertsScreen() {
 
   useEffect(() => {
     let mounted = true;
-
     let unsubscribe: (() => void) | undefined;
 
     try {
@@ -140,10 +139,11 @@ export default function AlertsScreen() {
         contentContainerStyle={s.content}
         showsVerticalScrollIndicator={false}
       >
-        <Text style={s.eyebrow}>YOUR ACCOUNT</Text>
         <Text style={s.heading}>Alerts</Text>
 
-        <Text style={s.subtitle}>Requests and updates from Vigil.</Text>
+        <Text style={s.subtitle}>
+          Requests and updates from Vigil.
+        </Text>
 
         {!loading && !subscriptionError && notifications.length > 0 ? (
           <View style={s.summary}>
@@ -155,7 +155,7 @@ export default function AlertsScreen() {
               />
             </View>
 
-            <View style={{ flex: 1 }}>
+            <View style={s.summaryContent}>
               <Text style={s.summaryTitle}>
                 {unreadCount === 0
                   ? "You're up to date"
@@ -223,7 +223,9 @@ export default function AlertsScreen() {
           </>
         )}
 
-        <Text style={s.footer}>VIGIL · YOUR SAFETY, OUR PRIORITY</Text>
+        <Text style={s.footer}>
+          Protection when you need it most.
+        </Text>
       </ScrollView>
     </View>
   );
@@ -250,7 +252,11 @@ function NotificationCard({
 
   return (
     <View style={[s.card, !notification.read && s.unreadCard]}>
-      <TouchableOpacity activeOpacity={0.85} onPress={onRead} style={s.cardTop}>
+      <TouchableOpacity
+        activeOpacity={0.85}
+        onPress={onRead}
+        style={s.cardTop}
+      >
         <View style={s.iconBox}>
           <Ionicons
             name={
@@ -273,7 +279,7 @@ function NotificationCard({
 
       {isRequest ? (
         <View style={s.actionArea}>
-          <Text style={s.actionLabel}>ADMINISTRATOR REQUEST</Text>
+          <Text style={s.actionLabel}>Administrator request</Text>
 
           {requestResolved ? (
             <Text style={s.actionMessage}>
@@ -292,7 +298,7 @@ function NotificationCard({
                   onPress={onDecline}
                   style={[s.declineButton, processing && s.disabled]}
                 >
-                  <Text style={s.declineText}>DECLINE</Text>
+                  <Text style={s.declineText}>Decline</Text>
                 </TouchableOpacity>
 
                 <TouchableOpacity
@@ -303,7 +309,7 @@ function NotificationCard({
                   {processing ? (
                     <ActivityIndicator color="#FFFFFF" />
                   ) : (
-                    <Text style={s.approveText}>APPROVE</Text>
+                    <Text style={s.approveText}>Approve</Text>
                   )}
                 </TouchableOpacity>
               </View>
@@ -321,31 +327,28 @@ const styles = (c: any) =>
       flex: 1,
       backgroundColor: c.background,
     },
+
     content: {
-      paddingHorizontal: 20,
-      paddingTop: 20,
-      paddingBottom: 35,
+      paddingHorizontal: 18,
+      paddingTop: 19,
+      paddingBottom: 28,
     },
-    eyebrow: {
-      color: palette.brand,
-      fontFamily: fonts.bold,
-      fontSize: 9,
-      letterSpacing: 1.4,
-    },
+
     heading: {
       color: c.text,
       fontFamily: fonts.bold,
-      fontSize: 29,
-      marginTop: 3,
+      fontSize: 25,
     },
+
     subtitle: {
       color: c.muted,
       fontFamily: fonts.regular,
-      fontSize: 10,
-      lineHeight: 16,
+      fontSize: 11,
+      lineHeight: 17,
       marginTop: 5,
       marginBottom: 20,
     },
+
     summary: {
       flexDirection: "row",
       alignItems: "center",
@@ -353,10 +356,11 @@ const styles = (c: any) =>
       backgroundColor: c.surface,
       borderWidth: 1,
       borderColor: c.border,
-      borderRadius: 15,
-      padding: 13,
-      marginBottom: 21,
+      borderRadius: 16,
+      padding: 14,
+      marginBottom: 20,
     },
+
     summaryIcon: {
       width: 42,
       height: 42,
@@ -365,33 +369,43 @@ const styles = (c: any) =>
       alignItems: "center",
       justifyContent: "center",
     },
+
+    summaryContent: {
+      flex: 1,
+    },
+
     summaryTitle: {
       color: c.text,
       fontFamily: fonts.semibold,
-      fontSize: 11,
+      fontSize: 12,
     },
+
     summarySubtitle: {
       color: c.muted,
       fontFamily: fonts.regular,
-      fontSize: 9,
-      marginTop: 3,
+      fontSize: 10,
+      marginTop: 4,
     },
+
     sectionTitle: {
       color: c.text,
       fontFamily: fonts.bold,
-      fontSize: 13,
+      fontSize: 15,
       marginBottom: 12,
     },
+
     loading: {
       alignItems: "center",
-      paddingVertical: 45,
+      paddingVertical: 40,
     },
+
     loadingText: {
       color: c.muted,
       fontFamily: fonts.regular,
       fontSize: 10,
       marginTop: 12,
     },
+
     card: {
       backgroundColor: c.surface,
       borderWidth: 1,
@@ -400,30 +414,37 @@ const styles = (c: any) =>
       padding: 14,
       marginBottom: 11,
     },
+
     unreadCard: {
       borderColor: palette.brand,
     },
+
     cardTop: {
       flexDirection: "row",
       alignItems: "flex-start",
       gap: 11,
     },
+
     iconBox: {
-      width: 43,
-      height: 43,
+      width: 42,
+      height: 42,
       borderRadius: 13,
       backgroundColor: c.surfaceElevated,
       alignItems: "center",
       justifyContent: "center",
     },
+
     cardContent: {
       flex: 1,
     },
+
     cardTitle: {
       color: c.text,
       fontFamily: fonts.semibold,
       fontSize: 12,
+      lineHeight: 17,
     },
+
     cardMessage: {
       color: c.muted,
       fontFamily: fonts.regular,
@@ -431,6 +452,7 @@ const styles = (c: any) =>
       lineHeight: 16,
       marginTop: 5,
     },
+
     unreadDot: {
       width: 7,
       height: 7,
@@ -438,30 +460,35 @@ const styles = (c: any) =>
       backgroundColor: palette.brand,
       marginTop: 4,
     },
+
     actionArea: {
       borderTopWidth: 1,
       borderTopColor: c.border,
       marginTop: 14,
       paddingTop: 13,
     },
+
     actionLabel: {
       color: palette.brand,
       fontFamily: fonts.bold,
-      fontSize: 8,
-      letterSpacing: 1,
+      fontSize: 9,
+      letterSpacing: 0.4,
     },
+
     actionMessage: {
       color: c.muted,
       fontFamily: fonts.regular,
-      fontSize: 9,
-      lineHeight: 15,
+      fontSize: 10,
+      lineHeight: 16,
       marginTop: 6,
     },
+
     buttons: {
       flexDirection: "row",
       gap: 9,
       marginTop: 13,
     },
+
     declineButton: {
       flex: 1,
       minHeight: 43,
@@ -471,11 +498,13 @@ const styles = (c: any) =>
       alignItems: "center",
       justifyContent: "center",
     },
+
     declineText: {
       color: palette.danger,
       fontFamily: fonts.bold,
-      fontSize: 9,
+      fontSize: 10,
     },
+
     approveButton: {
       flex: 1,
       minHeight: 43,
@@ -484,37 +513,43 @@ const styles = (c: any) =>
       alignItems: "center",
       justifyContent: "center",
     },
+
     approveText: {
       color: "#FFFFFF",
       fontFamily: fonts.bold,
-      fontSize: 9,
+      fontSize: 10,
     },
+
     disabled: {
       opacity: 0.55,
     },
+
     empty: {
       backgroundColor: c.surface,
       borderWidth: 1,
       borderColor: c.border,
-      borderRadius: 17,
-      padding: 28,
+      borderRadius: 16,
+      padding: 24,
       alignItems: "center",
       marginTop: 5,
     },
+
     emptyIcon: {
-      width: 55,
-      height: 55,
-      borderRadius: 17,
+      width: 52,
+      height: 52,
+      borderRadius: 16,
       backgroundColor: c.surfaceElevated,
       alignItems: "center",
       justifyContent: "center",
     },
+
     emptyTitle: {
       color: c.text,
       fontFamily: fonts.bold,
-      fontSize: 13,
+      fontSize: 14,
       marginTop: 12,
     },
+
     emptyText: {
       color: c.muted,
       fontFamily: fonts.regular,
@@ -523,12 +558,12 @@ const styles = (c: any) =>
       textAlign: "center",
       marginTop: 6,
     },
+
     footer: {
       color: c.muted,
       fontFamily: fonts.medium,
-      fontSize: 8,
+      fontSize: 9,
       textAlign: "center",
-      letterSpacing: 0.8,
       marginTop: 25,
     },
   });

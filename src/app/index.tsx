@@ -1,7 +1,8 @@
+
 import React, { useState } from "react";
+
 import {
   ActivityIndicator,
-  Alert,
   KeyboardAvoidingView,
   Platform,
   ScrollView,
@@ -9,8 +10,10 @@ import {
   Text,
   TextInput,
   TouchableOpacity,
+  Vibration,
   View,
 } from "react-native";
+
 import { LinearGradient } from "expo-linear-gradient";
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
@@ -25,7 +28,14 @@ import {
 import { useTheme } from "../context/ThemeContext";
 import { fonts, palette } from "../theme";
 
-type AuthMode = "choice" | "login" | "role" | "register";
+type AuthMode = "choice" | "login" | "role" | "register" | "welcome";
+
+type FieldErrors = {
+  name?: string;
+  email?: string;
+  password?: string;
+  role?: string;
+};
 
 const ROLES: {
   id: UserRole;
@@ -69,21 +79,60 @@ export default function AuthScreen() {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+
+  const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
 
+  const [errors, setErrors] = useState<FieldErrors>({});
+  const [submitError, setSubmitError] = useState("");
+
+  function vibrate() {
+    Vibration.vibrate(100);
+  }
+
+  function clearErrors() {
+    setErrors({});
+    setSubmitError("");
+  }
+
+  function updateField(
+    field: keyof FieldErrors,
+    value: string
+  ) {
+    if (field === "name") setName(value);
+    if (field === "email") setEmail(value);
+    if (field === "password") setPassword(value);
+
+    setErrors((previous) => ({
+      ...previous,
+      [field]: undefined,
+    }));
+
+    setSubmitError("");
+  }
+
   function startRegistration() {
+    clearErrors();
     setSelectedRole(null);
     setMode("role");
   }
 
   function selectRole(role: UserRole) {
     setSelectedRole(role);
+    clearErrors();
     setMode("register");
   }
 
   function goBack() {
+    clearErrors();
+
     if (mode === "register") {
       setMode("role");
+      return;
+    }
+
+    if (mode === "role") {
+      setMode("choice");
       return;
     }
 
@@ -106,58 +155,87 @@ export default function AuthScreen() {
         break;
 
       case "independent_security_guard":
-        Alert.alert(
-          "Coming soon",
+        setSubmitError(
           "The independent security guard dashboard is not available yet."
         );
         break;
 
       default:
-        Alert.alert("Account error", "Your account has an unsupported role.");
+        setSubmitError("Your account has an unsupported role.");
     }
   }
 
-  async function handleSubmit() {
-    const cleanEmail = email.trim().toLowerCase();
-
-    if (!cleanEmail || !password) {
-      Alert.alert("Missing information", "Enter your email and password.");
-      return;
-    }
+  function validateForm() {
+    const newErrors: FieldErrors = {};
 
     if (mode === "register" && !name.trim()) {
-      Alert.alert("Missing information", "Enter your full name.");
-      return;
+      newErrors.name = "Please enter your full name.";
+    }
+
+    if (!email.trim()) {
+      newErrors.email = "Please enter your email address.";
+    } else if (
+      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())
+    ) {
+      newErrors.email = "Please enter a valid email address.";
+    }
+
+    if (!password) {
+      newErrors.password = "Please enter your password.";
+    } else if (mode === "register" && password.length < 6) {
+      newErrors.password =
+        "Your password must contain at least 6 characters.";
     }
 
     if (mode === "register" && !selectedRole) {
-      Alert.alert("Choose an account type", "Please select your role.");
-      return;
+      newErrors.role = "Please select an account type.";
     }
 
-    if (mode !== "login" && mode !== "register") {
-      return;
+    setErrors(newErrors);
+
+    if (Object.keys(newErrors).length > 0) {
+      vibrate();
+      return false;
     }
+
+    return true;
+  }
+
+  async function handleSubmit() {
+    if (loading) return;
+
+    clearErrors();
+
+    if (!validateForm()) return;
+
+    const cleanEmail = email.trim().toLowerCase();
 
     try {
       setLoading(true);
 
-      let role: UserRole;
-
       if (mode === "register") {
-        if (!selectedRole) {
-          throw new Error("Please select an account type.");
-        }
+        if (!selectedRole) return;
 
-        await registerUser(name.trim(), cleanEmail, password, selectedRole);
+        await registerUser(
+          name.trim(),
+          cleanEmail,
+          password,
+          selectedRole
+        );
 
-        role = selectedRole;
-      } else {
+        setPassword("");
+        setShowPassword(false);
+        setErrors({});
+        setSubmitError("");
+
+        // Show our custom success screen instead of a system alert.
+        setMode("welcome");
+      } else if (mode === "login") {
         const user = await loginUser(cleanEmail, password);
-        role = await getUserRole(user.uid);
-      }
+        const role = await getUserRole(user.uid);
 
-      navigateByRole(role);
+        navigateByRole(role);
+      }
     } catch (error: unknown) {
       const firebaseError = error as {
         code?: string;
@@ -165,10 +243,11 @@ export default function AuthScreen() {
       };
 
       let message =
-        firebaseError.message || "Something went wrong. Please try again.";
+        firebaseError.message ||
+        "Something went wrong. Please try again.";
 
       if (firebaseError.code === "auth/email-already-in-use") {
-        message = "This email is already registered. Please sign in.";
+        message = "This email is already registered. Please log in.";
       } else if (firebaseError.code === "auth/invalid-email") {
         message = "Please enter a valid email address.";
       } else if (
@@ -181,9 +260,14 @@ export default function AuthScreen() {
         message = "Your email or password is incorrect.";
       } else if (firebaseError.code === "auth/weak-password") {
         message = "Your password must contain at least 6 characters.";
+      } else if (firebaseError.code === "auth/network-request-failed") {
+        message = "Unable to connect. Check your internet connection.";
+      } else if (firebaseError.code === "auth/too-many-requests") {
+        message = "Too many attempts. Please try again later.";
       }
 
-      Alert.alert("Unable to continue", message);
+      setSubmitError(message);
+      vibrate();
     } finally {
       setLoading(false);
     }
@@ -194,257 +278,408 @@ export default function AuthScreen() {
   return (
     <KeyboardAvoidingView
       style={s.container}
-      behavior={Platform.OS === "ios" ? "padding" : undefined}
+      behavior={Platform.OS === "ios" ? "padding" : "height"}
     >
       <ScrollView
-        contentContainerStyle={s.scroll}
+        contentContainerStyle={
+          mode === "choice" ? s.choiceScroll : s.formScroll
+        }
         keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
         showsVerticalScrollIndicator={false}
       >
-        <View style={s.brand}>
-          <LinearGradient
-            colors={[palette.brand, palette.brandDark]}
-            style={s.logo}
-          >
-            <Text style={s.logoLetter}>V</Text>
-          </LinearGradient>
 
-          <Text style={s.brandName}>VIGIL</Text>
+        {/* MAIN WELCOME SCREEN */}
 
-          <Text style={s.tagline}>YOUR SAFETY. OUR PRIORITY.</Text>
-        </View>
+        {mode === "choice" && (
+          <View style={s.choiceContent}>
 
-        <View style={s.card}>
-          {mode === "choice" && (
-            <>
-              <Text style={s.heading}>Welcome to Vigil.</Text>
+            <View style={s.brand}>
+              <Text style={s.brandName}>V</Text>
 
-              <Text style={s.description}>
-                Reliable security booking, whenever you need it.
+              <Text style={s.tagline}>
+                Protection when you need it most.
               </Text>
+            </View>
 
-              <TouchableOpacity
-                onPress={() => setMode("login")}
-                activeOpacity={0.85}
-              >
-                <LinearGradient
-                  colors={[palette.brand, palette.brandDark]}
-                  style={s.primary}
-                >
-                  <Text style={s.primaryText}>LOG IN</Text>
-                </LinearGradient>
-              </TouchableOpacity>
-
+            <View style={s.bottomActions}>
               <TouchableOpacity
                 onPress={startRegistration}
-                style={s.secondary}
                 activeOpacity={0.85}
-              >
-                <Text style={s.secondaryText}>CREATE AN ACCOUNT</Text>
-              </TouchableOpacity>
-
-              <Text style={s.note}>
-                Sign in or create an account to manage your security services.
-              </Text>
-            </>
-          )}
-
-          {mode === "role" && (
-            <>
-              <TouchableOpacity onPress={goBack}>
-                <Text style={s.back}>‹ Back</Text>
-              </TouchableOpacity>
-
-              <Text style={s.stepLabel}>ACCOUNT REGISTRATION</Text>
-
-              <Text style={s.heading}>Join Vigil.</Text>
-
-              <Text style={s.description}>
-                First, tell us how you would like to use Vigil. Select the
-                account type that best describes you.
-              </Text>
-
-              <View style={s.roleList}>
-                {ROLES.map((role) => {
-                  const selected = selectedRole === role.id;
-
-                  return (
-                    <TouchableOpacity
-                      key={role.id}
-                      activeOpacity={0.8}
-                      onPress={() => selectRole(role.id)}
-                      style={[s.roleCard, selected && s.roleCardSelected]}
-                    >
-                      <View
-                        style={[s.roleIcon, selected && s.roleIconSelected]}
-                      >
-                        <Ionicons
-                          name={role.icon}
-                          size={25}
-                          color={palette.brand}
-                        />
-                      </View>
-
-                      <View style={s.roleContent}>
-                        <Text style={s.roleTitle}>{role.title}</Text>
-                        <Text style={s.roleDescription}>
-                          {role.description}
-                        </Text>
-                      </View>
-
-                      <Ionicons
-                        name={
-                          selected ? "radio-button-on" : "radio-button-off"
-                        }
-                        size={22}
-                        color={selected ? palette.brand : colors.muted}
-                      />
-                    </TouchableOpacity>
-                  );
-                })}
-              </View>
-
-              <Text style={s.note}>
-                Your account type determines how you use Vigil.
-              </Text>
-            </>
-          )}
-
-          {(mode === "login" || mode === "register") && (
-            <>
-              <TouchableOpacity onPress={goBack}>
-                <Text style={s.back}>‹ Back</Text>
-              </TouchableOpacity>
-
-              <Text style={s.heading}>
-                {mode === "login" ? "Welcome back." : "Create your account."}
-              </Text>
-
-              <Text style={s.description}>
-                {mode === "login"
-                  ? "Sign in to continue to your Vigil account."
-                  : "Enter your details to get started with Vigil."}
-              </Text>
-
-              {mode === "register" && selectedRole && (
-                <TouchableOpacity
-                  style={s.selectedRole}
-                  onPress={() => setMode("role")}
-                  disabled={loading}
-                >
-                  <Ionicons
-                    name={
-                      ROLES.find((r) => r.id === selectedRole)?.icon ??
-                      "person-outline"
-                    }
-                    size={19}
-                    color={palette.brand}
-                  />
-
-                  <View style={{ flex: 1 }}>
-                    <Text style={s.selectedRoleLabel}>ACCOUNT TYPE</Text>
-                    <Text style={s.selectedRoleText}>
-                      {ROLES.find((r) => r.id === selectedRole)?.title}
-                    </Text>
-                  </View>
-
-                  <Text style={s.changeText}>CHANGE</Text>
-                </TouchableOpacity>
-              )}
-
-              {mode === "register" && (
-                <>
-                  <Text style={s.label}>FULL NAME</Text>
-
-                  <TextInput
-                    style={s.input}
-                    placeholder="Enter your full name"
-                    placeholderTextColor={colors.muted}
-                    value={name}
-                    onChangeText={setName}
-                    autoCapitalize="words"
-                    editable={!loading}
-                  />
-                </>
-              )}
-
-              <Text style={s.label}>EMAIL ADDRESS</Text>
-
-              <TextInput
-                style={s.input}
-                placeholder="you@example.com"
-                placeholderTextColor={colors.muted}
-                value={email}
-                onChangeText={setEmail}
-                keyboardType="email-address"
-                autoCapitalize="none"
-                autoCorrect={false}
-                editable={!loading}
-              />
-
-              <Text style={s.label}>PASSWORD</Text>
-
-              <TextInput
-                style={s.input}
-                placeholder="Enter your password"
-                placeholderTextColor={colors.muted}
-                value={password}
-                onChangeText={setPassword}
-                secureTextEntry
-                autoCapitalize="none"
-                onSubmitEditing={handleSubmit}
-                editable={!loading}
-              />
-
-              <TouchableOpacity
-                onPress={handleSubmit}
                 disabled={loading}
-                activeOpacity={0.85}
               >
                 <LinearGradient
                   colors={[palette.brand, palette.brandDark]}
                   style={s.primary}
                 >
-                  {loading ? (
-                    <ActivityIndicator color="#fff" />
-                  ) : (
-                    <Text style={s.primaryText}>
-                      {mode === "login" ? "SIGN IN" : "CREATE ACCOUNT"}
-                    </Text>
-                  )}
+                  <Text style={s.primaryText}>
+                    Create an account
+                  </Text>
                 </LinearGradient>
               </TouchableOpacity>
 
-              <View style={s.switchRow}>
-                <Text style={s.note}>
-                  {mode === "login"
-                    ? "New to Vigil?"
-                    : "Already have an account?"}
+              <View style={s.loginPrompt}>
+                <Text style={s.promptText}>
+                  Already have an account?
                 </Text>
 
                 <Text
+                  style={s.loginLink}
                   onPress={() => {
-                    if (loading) return;
-
-                    if (mode === "login") {
-                      startRegistration();
-                    } else {
-                      setMode("login");
-                      setPassword("");
-                    }
+                    clearErrors();
+                    setMode("login");
                   }}
-                  style={s.secondaryText}
                 >
-                  {mode === "login" ? " Register" : " Sign in"}
+                  {" "}Login
                 </Text>
               </View>
-            </>
-          )}
-        </View>
+            </View>
 
-        <Text style={s.footer}>
-          SECURE ACCESS · VIGIL SECURITY SERVICES
-        </Text>
+          </View>
+        )}
+
+        {/* ACCOUNT ROLE SELECTION */}
+
+        {mode === "role" && (
+          <View style={s.card}>
+
+            <TouchableOpacity onPress={goBack}>
+              <Text style={s.back}>‹ Back</Text>
+            </TouchableOpacity>
+
+            <Text style={s.stepLabel}>Account registration</Text>
+
+            <Text style={s.heading}>Join Vigil</Text>
+
+            <Text style={s.description}>
+              First, tell us how you would like to use Vigil.
+              Select the account type that best describes you.
+            </Text>
+
+            <View style={s.roleList}>
+              {ROLES.map((role) => {
+                const selected = selectedRole === role.id;
+
+                return (
+                  <TouchableOpacity
+                    key={role.id}
+                    activeOpacity={0.8}
+                    onPress={() => selectRole(role.id)}
+                    style={[
+                      s.roleCard,
+                      selected && s.roleCardSelected,
+                    ]}
+                  >
+                    <View
+                      style={[
+                        s.roleIcon,
+                        selected && s.roleIconSelected,
+                      ]}
+                    >
+                      <Ionicons
+                        name={role.icon}
+                        size={24}
+                        color={palette.brand}
+                      />
+                    </View>
+
+                    <View style={s.roleContent}>
+                      <Text style={s.roleTitle}>
+                        {role.title}
+                      </Text>
+
+                      <Text style={s.roleDescription}>
+                        {role.description}
+                      </Text>
+                    </View>
+
+                    <Ionicons
+                      name={
+                        selected
+                          ? "radio-button-on"
+                          : "radio-button-off"
+                      }
+                      size={22}
+                      color={
+                        selected ? palette.brand : colors.muted
+                      }
+                    />
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
+
+            {errors.role && (
+              <Text style={s.errorText}>{errors.role}</Text>
+            )}
+
+          </View>
+        )}
+
+        {/* LOGIN AND REGISTRATION */}
+
+        {(mode === "login" || mode === "register") && (
+          <View style={s.card}>
+
+            <TouchableOpacity onPress={goBack}>
+              <Text style={s.back}>‹ Back</Text>
+            </TouchableOpacity>
+
+            <Text style={s.heading}>
+              {mode === "login"
+                ? "Welcome back!"
+                : "Create your account"}
+            </Text>
+
+            {/* Selected account type */}
+
+            {mode === "register" && selectedRole && (
+              <TouchableOpacity
+                style={s.selectedRole}
+                onPress={() => setMode("role")}
+                disabled={loading}
+              >
+                <Ionicons
+                  name={
+                    ROLES.find((r) => r.id === selectedRole)?.icon ??
+                    "person-outline"
+                  }
+                  size={21}
+                  color={palette.brand}
+                />
+
+                <View style={{ flex: 1 }}>
+                  <Text style={s.selectedRoleLabel}>
+                    Account type
+                  </Text>
+
+                  <Text style={s.selectedRoleText}>
+                    {ROLES.find((r) => r.id === selectedRole)?.title}
+                  </Text>
+                </View>
+
+                <Text style={s.changeText}>Change</Text>
+              </TouchableOpacity>
+            )}
+
+            {/* Name */}
+
+            {mode === "register" && (
+              <>
+                <Text style={s.label}>Full name</Text>
+
+                <TextInput
+                  style={[
+                    s.input,
+                    errors.name && s.inputError,
+                  ]}
+                  placeholder="Enter your full name"
+                  placeholderTextColor={colors.muted}
+                  value={name}
+                  onChangeText={(value) =>
+                    updateField("name", value)
+                  }
+                  autoCapitalize="words"
+                  autoCorrect={false}
+                  editable={!loading}
+                  returnKeyType="next"
+                />
+
+                {errors.name && (
+                  <Text style={s.errorText}>{errors.name}</Text>
+                )}
+              </>
+            )}
+
+            {/* Email */}
+
+            <Text style={s.label}>Email address</Text>
+
+            <TextInput
+              style={[
+                s.input,
+                errors.email && s.inputError,
+              ]}
+              placeholder="you@example.com"
+              placeholderTextColor={colors.muted}
+              value={email}
+              onChangeText={(value) =>
+                updateField("email", value)
+              }
+              keyboardType="email-address"
+              autoCapitalize="none"
+              autoCorrect={false}
+              editable={!loading}
+              returnKeyType="next"
+            />
+
+            {errors.email && (
+              <Text style={s.errorText}>{errors.email}</Text>
+            )}
+
+            {/* Password */}
+
+            <Text style={s.label}>Password</Text>
+
+            <View
+              style={[
+                s.passwordContainer,
+                errors.password && s.inputError,
+              ]}
+            >
+              <TextInput
+                style={s.passwordInput}
+                placeholder="Enter your password"
+                placeholderTextColor={colors.muted}
+                value={password}
+                onChangeText={(value) =>
+                  updateField("password", value)
+                }
+                secureTextEntry={!showPassword}
+                autoCapitalize="none"
+                autoCorrect={false}
+                editable={!loading}
+                returnKeyType="done"
+                onSubmitEditing={handleSubmit}
+              />
+
+              <TouchableOpacity
+                onPress={() =>
+                  setShowPassword((previous) => !previous)
+                }
+                style={s.eyeButton}
+              >
+                <Ionicons
+                  name={
+                    showPassword ? "eye-off-outline" : "eye-outline"
+                  }
+                  size={21}
+                  color={colors.muted}
+                />
+              </TouchableOpacity>
+            </View>
+
+            {errors.password && (
+              <Text style={s.errorText}>{errors.password}</Text>
+            )}
+
+            {/* Firebase / general error */}
+
+            {submitError !== "" && (
+              <View style={s.errorBanner}>
+                <Ionicons
+                  name="alert-circle-outline"
+                  size={18}
+                  color="#D65A65"
+                />
+
+                <Text style={s.errorBannerText}>
+                  {submitError}
+                </Text>
+              </View>
+            )}
+
+            {/* Submit */}
+
+            <TouchableOpacity
+              onPress={handleSubmit}
+              disabled={loading}
+              activeOpacity={0.85}
+            >
+              <LinearGradient
+                colors={[palette.brand, palette.brandDark]}
+                style={[
+                  s.primary,
+                  loading && s.disabledButton,
+                ]}
+              >
+                {loading ? (
+                  <ActivityIndicator color="#fff" />
+                ) : (
+                  <Text style={s.primaryText}>
+                    {mode === "login"
+                      ? "Login"
+                      : "Create account"}
+                  </Text>
+                )}
+              </LinearGradient>
+            </TouchableOpacity>
+
+            {/* Login / signup switch */}
+
+            <View style={s.switchRow}>
+              <Text style={s.note}>
+                {mode === "login"
+                  ? "New to Vigil?"
+                  : "Already have an account?"}
+              </Text>
+
+              <Text
+                onPress={() => {
+                  if (loading) return;
+
+                  clearErrors();
+
+                  if (mode === "login") {
+                    startRegistration();
+                  } else {
+                    setMode("login");
+                    setPassword("");
+                    setShowPassword(false);
+                  }
+                }}
+                style={s.loginLink}
+              >
+                {mode === "login" ? " Create an account" : " Login"}
+              </Text>
+            </View>
+
+          </View>
+        )}
+
+        {/* CUSTOM REGISTRATION SUCCESS SCREEN */}
+
+        {mode === "welcome" && (
+          <View style={s.card}>
+
+            <View style={s.successIcon}>
+              <Ionicons
+                name="checkmark"
+                size={38}
+                color="#FFFFFF"
+              />
+            </View>
+
+            <Text style={s.welcomeTitle}>
+              Welcome to VIGIL
+            </Text>
+
+            <Text style={s.welcomeDescription}>
+              Your account has been successfully created.
+              We're glad to have you with us.
+            </Text>
+
+            <TouchableOpacity
+              activeOpacity={0.85}
+              onPress={() => {
+                clearErrors();
+                setMode("login");
+                setPassword("");
+              }}
+            >
+              <LinearGradient
+                colors={[palette.brand, palette.brandDark]}
+                style={s.primary}
+              >
+                <Text style={s.primaryText}>
+                  Continue to login
+                </Text>
+              </LinearGradient>
+            </TouchableOpacity>
+
+          </View>
+        )}
+
       </ScrollView>
     </KeyboardAvoidingView>
   );
@@ -452,46 +687,85 @@ export default function AuthScreen() {
 
 const styles = (c: ReturnType<typeof useTheme>["colors"]) =>
   StyleSheet.create({
+
     container: {
       flex: 1,
       backgroundColor: c.background,
     },
-    scroll: {
+
+    // Main welcome screen
+
+    choiceScroll: {
+      flexGrow: 1,
+    },
+
+    choiceContent: {
+      flex: 1,
+      paddingHorizontal: 24,
+      paddingTop: 20,
+      paddingBottom: 28,
+    },
+
+    brand: {
+      flex: 1,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+
+    brandName: {
+      color: c.text,
+      fontFamily: "sidewalk",
+      fontSize: 80,
+      letterSpacing: 2,
+      textAlign: "center",
+    },
+
+    tagline: {
+      color: c.muted,
+      fontFamily: fonts.regular,
+      fontSize: 12,
+      textAlign: "center",
+      marginTop: 5,
+      letterSpacing: 0.2,
+    },
+
+    bottomActions: {
+      width: "100%",
+      maxWidth: 440,
+      alignSelf: "center",
+      paddingBottom: 10,
+    },
+
+    loginPrompt: {
+      flexDirection: "row",
+      justifyContent: "center",
+      alignItems: "center",
+      marginTop: 10,
+      marginBottom: 25,
+      flexWrap: "wrap",
+    },
+
+    promptText: {
+      color: c.muted,
+      fontFamily: fonts.regular,
+      fontSize: 12,
+    },
+
+    loginLink: {
+      color: palette.brand,
+      fontFamily: fonts.semibold,
+      fontSize: 12,
+    },
+
+    // Form layout
+
+    formScroll: {
       flexGrow: 1,
       justifyContent: "center",
       paddingHorizontal: 24,
       paddingVertical: 30,
     },
-    brand: {
-      alignItems: "center",
-      marginBottom: 25,
-    },
-    logo: {
-      width: 58,
-      height: 58,
-      borderRadius: 18,
-      alignItems: "center",
-      justifyContent: "center",
-      marginBottom: 10,
-    },
-    logoLetter: {
-      color: "#fff",
-      fontFamily: fonts.bold,
-      fontSize: 31,
-    },
-    brandName: {
-      color: c.text,
-      fontFamily: fonts.logo,
-      fontSize: 42,
-      letterSpacing: 3,
-    },
-    tagline: {
-      color: palette.brand,
-      fontFamily: fonts.bold,
-      fontSize: 9,
-      letterSpacing: 1.7,
-      marginTop: 4,
-    },
+
     card: {
       width: "100%",
       maxWidth: 440,
@@ -502,69 +776,66 @@ const styles = (c: ReturnType<typeof useTheme>["colors"]) =>
       borderColor: c.border,
       padding: 22,
     },
-    stepLabel: {
-      color: palette.brand,
-      fontFamily: fonts.bold,
-      fontSize: 9,
-      letterSpacing: 1.5,
-      marginBottom: 8,
-    },
-    heading: {
-      color: c.text,
-      fontFamily: fonts.bold,
-      fontSize: 24,
-    },
-    description: {
-      color: c.muted,
-      fontFamily: fonts.regular,
-      fontSize: 13,
-      lineHeight: 21,
-      marginTop: 7,
-      marginBottom: 16,
-    },
-    primary: {
-      minHeight: 50,
-      borderRadius: 13,
-      alignItems: "center",
-      justifyContent: "center",
-      marginTop: 10,
-    },
-    primaryText: {
-      color: "#fff",
-      fontFamily: fonts.bold,
-      fontSize: 12,
-      letterSpacing: 1.2,
-    },
-    secondary: {
-      minHeight: 50,
-      borderRadius: 13,
-      borderWidth: 1,
-      borderColor: palette.brand,
-      alignItems: "center",
-      justifyContent: "center",
-      marginTop: 12,
-    },
-    secondaryText: {
-      color: palette.brand,
-      fontFamily: fonts.bold,
-      fontSize: 11,
-    },
-    note: {
-      color: c.muted,
-      fontFamily: fonts.regular,
-      fontSize: 11,
-      textAlign: "center",
-      marginTop: 16,
-    },
+
     back: {
       color: palette.brand,
       fontFamily: fonts.semibold,
-      marginBottom: 16,
+      fontSize: 12,
+      marginBottom: 18,
     },
+
+    stepLabel: {
+      color: palette.brand,
+      fontFamily: fonts.semibold,
+      fontSize: 11,
+      marginBottom: 8,
+    },
+
+    heading: {
+      color: c.text,
+      fontFamily: fonts.bold,
+      fontSize: 25,
+      marginBottom: 15,
+    },
+
+    description: {
+      color: c.muted,
+      fontFamily: fonts.regular,
+      fontSize: 12,
+      lineHeight: 21,
+      marginTop: -7,
+      marginBottom: 17,
+    },
+
+    // Buttons
+
+    primary: {
+      minHeight: 52,
+      borderRadius: 13,
+      alignItems: "center",
+      justifyContent: "center",
+      marginTop: 12,
+      paddingHorizontal: 16,
+    },
+
+    primaryText: {
+      color: "#FFFFFF",
+      fontFamily: fonts.semibold,
+      fontSize: 12,
+      letterSpacing: 0.2,
+    },
+
+    disabledButton: {
+      opacity: 0.7,
+    },
+
+    // Role selection
+
     roleList: {
       gap: 11,
       marginTop: 5,
     },
+
     roleCard: {
       flexDirection: "row",
       alignItems: "center",
@@ -576,10 +847,12 @@ const styles = (c: ReturnType<typeof useTheme>["colors"]) =>
       minHeight: 82,
       gap: 12,
     },
+
     roleCardSelected: {
       borderColor: palette.brand,
       backgroundColor: c.surfaceElevated,
     },
+
     roleIcon: {
       width: 46,
       height: 46,
@@ -588,24 +861,29 @@ const styles = (c: ReturnType<typeof useTheme>["colors"]) =>
       alignItems: "center",
       justifyContent: "center",
     },
+
     roleIconSelected: {
       backgroundColor: c.surface,
     },
+
     roleContent: {
       flex: 1,
       gap: 4,
     },
+
     roleTitle: {
       color: c.text,
       fontFamily: fonts.semibold,
       fontSize: 12,
     },
+
     roleDescription: {
       color: c.muted,
       fontFamily: fonts.regular,
       fontSize: 10,
       lineHeight: 15,
     },
+
     selectedRole: {
       flexDirection: "row",
       alignItems: "center",
@@ -617,32 +895,36 @@ const styles = (c: ReturnType<typeof useTheme>["colors"]) =>
       padding: 12,
       marginBottom: 7,
     },
+
     selectedRoleLabel: {
       color: c.muted,
-      fontFamily: fonts.bold,
-      fontSize: 8,
-      letterSpacing: 1,
+      fontFamily: fonts.medium,
+      fontSize: 10,
     },
+
     selectedRoleText: {
       color: c.text,
       fontFamily: fonts.semibold,
-      fontSize: 11,
+      fontSize: 12,
       marginTop: 3,
     },
+
     changeText: {
       color: palette.brand,
-      fontFamily: fonts.bold,
-      fontSize: 9,
-      letterSpacing: 0.5,
+      fontFamily: fonts.semibold,
+      fontSize: 11,
     },
+
+    // Input fields
+
     label: {
-      color: c.muted,
-      fontFamily: fonts.bold,
-      fontSize: 10,
-      letterSpacing: 1,
-      marginTop: 12,
+      color: c.text,
+      fontFamily: fonts.semibold,
+      fontSize: 12,
+      marginTop: 13,
       marginBottom: 7,
     },
+
     input: {
       backgroundColor: c.input,
       borderWidth: 1,
@@ -652,21 +934,110 @@ const styles = (c: ReturnType<typeof useTheme>["colors"]) =>
       paddingVertical: 13,
       color: c.text,
       fontFamily: fonts.regular,
-      minHeight: 48,
+      fontSize: 14,
+      minHeight: 50,
     },
+
+    passwordContainer: {
+      flexDirection: "row",
+      alignItems: "center",
+      backgroundColor: c.input,
+      borderWidth: 1,
+      borderColor: c.border,
+      borderRadius: 12,
+      minHeight: 50,
+    },
+
+    passwordInput: {
+      flex: 1,
+      color: c.text,
+      fontFamily: fonts.regular,
+      fontSize: 14,
+      paddingHorizontal: 14,
+      paddingVertical: 12,
+    },
+
+    eyeButton: {
+      paddingHorizontal: 14,
+      paddingVertical: 10,
+    },
+
+    inputError: {
+      borderColor: "#D65A65",
+    },
+
+    errorText: {
+      color: "#D65A65",
+      fontFamily: fonts.medium,
+      fontSize: 11,
+      marginTop: 6,
+      marginLeft: 3,
+    },
+
+    errorBanner: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 9,
+      backgroundColor: c.surfaceElevated,
+      borderWidth: 1,
+      borderColor: "#D65A65",
+      borderRadius: 11,
+      padding: 12,
+      marginTop: 15,
+    },
+
+    errorBannerText: {
+      flex: 1,
+      color: "#D65A65",
+      fontFamily: fonts.medium,
+      fontSize: 11,
+      lineHeight: 17,
+    },
+
+    // Form switching
+
     switchRow: {
       flexDirection: "row",
       justifyContent: "center",
       alignItems: "center",
       flexWrap: "wrap",
+      marginTop: 17,
     },
-    footer: {
+
+    note: {
       color: c.muted,
-      opacity: 0.8,
-      fontFamily: fonts.medium,
-      fontSize: 8,
-      letterSpacing: 1,
-      textAlign: "center",
-      marginTop: 22,
+      fontFamily: fonts.regular,
+      fontSize: 11,
     },
+
+    // Registration success
+
+    successIcon: {
+      width: 68,
+      height: 68,
+      borderRadius: 24,
+      backgroundColor: palette.brand,
+      alignItems: "center",
+      justifyContent: "center",
+      alignSelf: "center",
+      marginBottom: 22,
+    },
+
+    welcomeTitle: {
+      color: c.text,
+      fontFamily: fonts.bold,
+      fontSize: 25,
+      textAlign: "center",
+    },
+
+    welcomeDescription: {
+      color: c.muted,
+      fontFamily: fonts.regular,
+      fontSize: 12,
+      lineHeight: 21,
+      textAlign: "center",
+      marginTop: 12,
+      marginBottom: 12,
+    },
+
   });

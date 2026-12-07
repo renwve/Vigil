@@ -140,8 +140,6 @@ export default function AdminAlertsScreen() {
           Updates on your booking requests and client responses.
         </Text>
 
-        {/* PENDING SUMMARY */}
-
         <View style={s.summaryCard}>
           <View style={s.summaryIcon}>
             <Ionicons
@@ -152,27 +150,21 @@ export default function AdminAlertsScreen() {
           </View>
 
           <View style={s.summaryContent}>
-            <Text style={s.summaryLabel}>
-              AWAITING RESPONSE
-            </Text>
+            <Text style={s.summaryLabel}>Awaiting response</Text>
 
             <Text style={s.summaryDescription}>
               Requests waiting for a client decision
             </Text>
           </View>
 
-          <Text style={s.summaryNumber}>
-            {pendingCount}
-          </Text>
+          <Text style={s.summaryNumber}>{pendingCount}</Text>
         </View>
-
-        {/* RECENT ACTIVITY */}
 
         <View style={s.sectionHeader}>
           <Text style={s.sectionTitle}>Recent activity</Text>
 
           <Text style={s.sectionCount}>
-            {alerts.length} {alerts.length === 1 ? "UPDATE" : "UPDATES"}
+            {alerts.length} {alerts.length === 1 ? "update" : "updates"}
           </Text>
         </View>
 
@@ -193,13 +185,9 @@ export default function AdminAlertsScreen() {
               />
             </View>
 
-            <Text style={s.emptyTitle}>
-              Unable to load alerts
-            </Text>
+            <Text style={s.emptyTitle}>Unable to load alerts</Text>
 
-            <Text style={s.emptyText}>
-              {error}
-            </Text>
+            <Text style={s.emptyText}>{error}</Text>
           </View>
         ) : alerts.length === 0 ? (
           <View style={s.empty}>
@@ -211,9 +199,7 @@ export default function AdminAlertsScreen() {
               />
             </View>
 
-            <Text style={s.emptyTitle}>
-              You're all caught up
-            </Text>
+            <Text style={s.emptyTitle}>You're all caught up</Text>
 
             <Text style={s.emptyText}>
               Client responses and booking request updates will appear here.
@@ -252,7 +238,7 @@ export default function AdminAlertsScreen() {
                           { color: statusColor },
                         ]}
                       >
-                        {alert.status.toUpperCase()}
+                        {alert.status}
                       </Text>
                     </View>
                   </View>
@@ -278,7 +264,7 @@ export default function AdminAlertsScreen() {
         )}
 
         <Text style={s.footer}>
-          VIGIL · YOUR SAFETY, OUR PRIORITY
+          Protection when you need it most.
         </Text>
       </ScrollView>
     </View>
@@ -293,23 +279,24 @@ const styles = (c: any) =>
     },
 
     content: {
-      padding: 21,
-      paddingBottom: 35,
+      paddingHorizontal: 18,
+      paddingTop: 19,
+      paddingBottom: 28,
     },
 
     title: {
       color: c.text,
       fontFamily: fonts.bold,
-      fontSize: 29,
+      fontSize: 25,
     },
 
     subtitle: {
       color: c.muted,
       fontFamily: fonts.regular,
-      fontSize: 10,
-      lineHeight: 16,
+      fontSize: 11,
+      lineHeight: 17,
       marginTop: 5,
-      marginBottom: 22,
+      marginBottom: 20,
     },
 
     summaryCard: {
@@ -318,16 +305,16 @@ const styles = (c: any) =>
       backgroundColor: c.surface,
       borderWidth: 1,
       borderColor: c.border,
-      borderRadius: 17,
-      padding: 15,
-      marginBottom: 25,
-      gap: 12,
+      borderRadius: 16,
+      padding: 14,
+      marginBottom: 20,
+      gap: 11,
     },
 
     summaryIcon: {
-      width: 43,
-      height: 43,
-      borderRadius: 14,
+      width: 42,
+      height: 42,
+      borderRadius: 13,
       backgroundColor: c.surfaceElevated,
       alignItems: "center",
       justifyContent: "center",
@@ -341,40 +328,40 @@ const styles = (c: any) =>
       color: c.text,
       fontFamily: fonts.bold,
       fontSize: 9,
-      letterSpacing: 0.7,
+      letterSpacing: 0.4,
     },
 
     summaryDescription: {
       color: c.muted,
       fontFamily: fonts.regular,
-      fontSize: 9,
+      fontSize: 10,
+      lineHeight: 15,
       marginTop: 4,
     },
 
     summaryNumber: {
       color: "#E5AE52",
       fontFamily: fonts.bold,
-      fontSize: 25,
+      fontSize: 24,
     },
 
     sectionHeader: {
       flexDirection: "row",
       alignItems: "center",
       justifyContent: "space-between",
-      marginBottom: 13,
+      marginBottom: 12,
     },
 
     sectionTitle: {
       color: c.text,
       fontFamily: fonts.bold,
-      fontSize: 14,
+      fontSize: 15,
     },
 
     sectionCount: {
       color: c.muted,
       fontFamily: fonts.semibold,
-      fontSize: 8,
-      letterSpacing: 0.5,
+      fontSize: 9,
     },
 
     loading: {
@@ -385,19 +372,19 @@ const styles = (c: any) =>
     alertCard: {
       flexDirection: "row",
       alignItems: "flex-start",
-      gap: 12,
+      gap: 11,
       backgroundColor: c.surface,
       borderWidth: 1,
       borderColor: c.border,
-      borderRadius: 17,
+      borderRadius: 16,
       padding: 14,
-      marginBottom: 10,
+      marginBottom: 11,
     },
 
     icon: {
-      width: 43,
-      height: 43,
-      borderRadius: 14,
+      width: 42,
+      height: 42,
+      borderRadius: 13,
       backgroundColor: c.surfaceElevated,
       alignItems: "center",
       justifyContent: "center",
@@ -418,20 +405,19 @@ const styles = (c: any) =>
       flex: 1,
       color: c.text,
       fontFamily: fonts.semibold,
-      fontSize: 11,
-      lineHeight: 16,
+      fontSize: 12,
+      lineHeight: 17,
     },
 
     statusBadge: {
-      paddingHorizontal: 7,
+      paddingHorizontal: 8,
       paddingVertical: 5,
       borderRadius: 7,
     },
 
     statusText: {
       fontFamily: fonts.bold,
-      fontSize: 7,
-      letterSpacing: 0.3,
+      fontSize: 8,
     },
 
     alertMessage: {
@@ -453,15 +439,15 @@ const styles = (c: any) =>
       backgroundColor: c.surface,
       borderWidth: 1,
       borderColor: c.border,
-      borderRadius: 18,
-      padding: 30,
+      borderRadius: 16,
+      padding: 24,
       alignItems: "center",
     },
 
     emptyIcon: {
-      width: 54,
-      height: 54,
-      borderRadius: 17,
+      width: 52,
+      height: 52,
+      borderRadius: 16,
       backgroundColor: c.surfaceElevated,
       alignItems: "center",
       justifyContent: "center",
@@ -470,7 +456,7 @@ const styles = (c: any) =>
     emptyTitle: {
       color: c.text,
       fontFamily: fonts.bold,
-      fontSize: 13,
+      fontSize: 14,
       marginTop: 12,
     },
 
@@ -486,8 +472,7 @@ const styles = (c: any) =>
     footer: {
       color: c.muted,
       fontFamily: fonts.medium,
-      fontSize: 8,
-      letterSpacing: 0.8,
+      fontSize: 9,
       textAlign: "center",
       marginTop: 25,
     },

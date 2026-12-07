@@ -1,7 +1,11 @@
+
 import React, { useEffect, useState } from "react";
+import { onAuthStateChanged } from "firebase/auth";
 import { doc, getDoc } from "firebase/firestore";
 
-import HomeFeed, { type HomeFeedItem } from "../../components/SharedHomeScreen";
+import HomeFeed, {
+  type HomeFeedItem,
+} from "../../components/SharedHomeScreen";
 
 import { auth, db } from "../../lib/firebase";
 
@@ -18,131 +22,215 @@ export default function EmployeeHomeScreen() {
 
   useEffect(() => {
     let active = true;
+    let unsubscribeListings: (() => void) | undefined;
 
-    async function loadEmployeeName() {
-      const user = auth.currentUser;
-
-      if (!user) {
-        if (active) {
-          setError("You must be signed in to view listings.");
-          setLoading(false);
-        }
-        return;
-      }
-
+    // Resolve a user's name from their profile document.
+    async function getProfileName(
+      collectionName: string,
+      userId: string
+    ): Promise<string | null> {
       try {
-        const snapshot = await getDoc(doc(db, "users", user.uid));
-
-        if (!active) return;
-
-        const data = snapshot.exists() ? snapshot.data() : {};
-
-        setName(
-          typeof data.name === "string" && data.name.trim()
-            ? data.name.trim()
-            : user.displayName || "Employee"
+        const snapshot = await getDoc(
+          doc(db, collectionName, userId)
         );
-      } catch (loadError) {
-        console.error("Could not load employee profile:", loadError);
 
-        if (active && user.displayName) {
-          setName(user.displayName);
+        if (!snapshot.exists()) return null;
+
+        const data = snapshot.data();
+
+        const possibleName =
+          data.name || data.displayName || data.fullName;
+
+        if (
+          typeof possibleName === "string" &&
+          possibleName.trim()
+        ) {
+          return possibleName.trim();
         }
+
+        return null;
+      } catch (profileError) {
+        console.warn(
+          `Could not load profile from ${collectionName}:`,
+          profileError
+        );
+
+        return null;
       }
     }
 
-    loadEmployeeName();
+    // Load the employee's own name.
+    async function loadEmployeeName(userId: string) {
+      const currentUser = auth.currentUser;
 
-    const unsubscribe = subscribeToOpenListings(
-      async (listings: EmployeeListing[]) => {
-        try {
-          const feedItems = await Promise.all(
-            listings.map(async (listing) => {
-              let clientName = "Vigil Client";
+      let employeeName =
+        currentUser?.displayName || "Employee";
 
-              if (listing.clientId) {
-                try {
-                  const publicProfileSnapshot = await getDoc(
-                    doc(db, "publicProfiles", listing.clientId)
-                  );
+      const profileName = await getProfileName("users", userId);
 
-                  if (publicProfileSnapshot.exists()) {
-                    const profileData = publicProfileSnapshot.data();
+      if (profileName) {
+        employeeName = profileName;
+      }
 
-                    if (
-                      typeof profileData.name === "string" &&
-                      profileData.name.trim()
-                    ) {
-                      clientName = profileData.name.trim();
-                    }
-                  }
-                } catch (profileError) {
-                  console.warn(
-                    "Could not load public client profile:",
-                    profileError
-                  );
+      if (!active) return;
+
+      setName(employeeName);
+    }
+
+    // Build the employee feed from public client listings.
+    async function loadListings(listings: EmployeeListing[]) {
+      try {
+        const feedItems = await Promise.all(
+          listings.map(async (listing) => {
+            let clientName = "Client";
+
+            if (listing.clientId) {
+              // First, check the public profile.
+              const publicName = await getProfileName(
+                "publicProfiles",
+                listing.clientId
+              );
+
+              if (publicName) {
+                clientName = publicName;
+              } else {
+                // Fall back to the client's user profile.
+                const userName = await getProfileName(
+                  "users",
+                  listing.clientId
+                );
+
+                if (userName) {
+                  clientName = userName;
                 }
               }
+            }
 
-              return {
-                id: listing.id,
-                personName: clientName,
-                personSubtitle: "Client · Security request",
-                eventType: listing.eventType || "Security request",
-                serviceType: listing.serviceType || "Security service",
-                description: listing.description || "",
-                date: listing.date,
-                startTime: listing.startTime,
-                endTime: listing.endTime,
-                location: listing.city || "Location not specified",
-                guardsNeeded: listing.guardsNeeded || 1,
-                status: listing.status,
-              } satisfies HomeFeedItem;
-            })
+            return {
+              id: listing.id,
+              personName: clientName,
+              personSubtitle: "Client · Security request",
+              eventType: listing.eventType || "Security request",
+              serviceType: listing.serviceType || "Security service",
+              description: listing.description || "",
+              date: listing.date,
+              startTime: listing.startTime,
+              endTime: listing.endTime,
+              location: listing.city || "Location not specified",
+              guardsNeeded: listing.guardsNeeded || 1,
+              status: listing.status,
+            } satisfies HomeFeedItem;
+          })
+        );
+
+        if (!active) return;
+
+        setItems(feedItems);
+        setError(null);
+        setLoading(false);
+      } catch (feedError) {
+        if (!active) return;
+
+        console.error(
+          "Could not build employee feed:",
+          feedError
+        );
+
+        setError(
+          feedError instanceof Error
+            ? feedError.message
+            : "Unable to load client listings."
+        );
+
+        setLoading(false);
+      }
+    }
+
+    // Wait until Firebase confirms the authentication state.
+    const unsubscribeAuth = onAuthStateChanged(
+      auth,
+      async (user) => {
+        if (!active) return;
+
+        // User is not signed in.
+        if (!user) {
+          setError("You must be signed in to view listings.");
+          setLoading(false);
+          return;
+        }
+
+        setError(null);
+        setLoading(true);
+
+        // Load employee name.
+        await loadEmployeeName(user.uid);
+
+        if (!active) return;
+
+        // Prevent duplicate subscriptions.
+        if (unsubscribeListings) {
+          unsubscribeListings();
+          unsubscribeListings = undefined;
+        }
+
+        try {
+          // Subscribe to all open public client listings.
+          unsubscribeListings = subscribeToOpenListings(
+            (listings: EmployeeListing[]) => {
+              if (!active) return;
+
+              console.log(
+                "Open client listings received:",
+                listings.length
+              );
+
+              loadListings(listings);
+            },
+            (subscriptionError) => {
+              if (!active) return;
+
+              console.error(
+                "Employee listing subscription failed:",
+                subscriptionError
+              );
+
+              setError(subscriptionError.message);
+              setLoading(false);
+            }
+          );
+        } catch (subscriptionError) {
+          if (!active) return;
+
+          console.error(
+            "Could not subscribe to employee listings:",
+            subscriptionError
           );
 
-          if (!active) return;
-
-          setItems(feedItems);
-          setError(null);
-          setLoading(false);
-        } catch (feedError) {
-          if (!active) return;
-
-          console.error("Could not build employee feed:", feedError);
-
           setError(
-            feedError instanceof Error
-              ? feedError.message
-              : "Unable to load client listings."
+            subscriptionError instanceof Error
+              ? subscriptionError.message
+              : "Unable to connect to client listings."
           );
 
           setLoading(false);
         }
-      },
-      (subscriptionError) => {
-        if (!active) return;
-
-        console.error(
-          "Employee listing subscription failed:",
-          subscriptionError
-        );
-
-        setError(subscriptionError.message);
-        setLoading(false);
       }
     );
 
     return () => {
       active = false;
-      unsubscribe();
+      unsubscribeAuth();
+
+      if (unsubscribeListings) {
+        unsubscribeListings();
+      }
     };
   }, []);
 
   return (
     <HomeFeed
       name={name}
-      subtitle="Explore security requests and discover opportunities from clients."
+      subtitle="Explore security requests and opportunities."
       items={items}
       loading={loading}
       error={error}

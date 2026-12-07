@@ -72,7 +72,6 @@ export default function EmployeeAlerts() {
         contentContainerStyle={s.content}
         showsVerticalScrollIndicator={false}
       >
-        <Text style={s.eyebrow}>STAY INFORMED</Text>
         <Text style={s.heading}>Alerts</Text>
 
         <Text style={s.subtitle}>
@@ -118,6 +117,7 @@ export default function EmployeeAlerts() {
           <>
             <View style={s.sectionHeader}>
               <Text style={s.sectionTitle}>Available opportunities</Text>
+
               <View style={s.countBadge}>
                 <Text style={s.countText}>{bookings.length}</Text>
               </View>
@@ -140,7 +140,7 @@ export default function EmployeeAlerts() {
                   </View>
 
                   <View style={s.cardContent}>
-                    <Text style={s.cardEyebrow}>NEW SHIFT AVAILABLE</Text>
+                    <Text style={s.cardEyebrow}>New shift available</Text>
 
                     <Text style={s.cardTitle}>
                       {booking.serviceType ||
@@ -165,7 +165,8 @@ export default function EmployeeAlerts() {
                 </View>
 
                 <View style={s.cardFooter}>
-                  <Text style={s.footerAction}>VIEW SHIFT DETAILS</Text>
+                  <Text style={s.footerAction}>View shift details</Text>
+
                   <Ionicons
                     name="arrow-forward"
                     size={13}
@@ -177,7 +178,9 @@ export default function EmployeeAlerts() {
           </>
         )}
 
-        <Text style={s.footer}>VIGIL · YOUR SAFETY, OUR PRIORITY</Text>
+        <Text style={s.footer}>
+          Protection when you need it most.
+        </Text>
       </ScrollView>
     </View>
   );
@@ -189,66 +192,69 @@ const styles = (c: any) =>
       flex: 1,
       backgroundColor: c.background,
     },
+
     content: {
-      paddingHorizontal: 20,
-      paddingTop: 20,
-      paddingBottom: 35,
+      paddingHorizontal: 18,
+      paddingTop: 19,
+      paddingBottom: 28,
     },
-    eyebrow: {
-      color: palette.brand,
-      fontFamily: fonts.bold,
-      fontSize: 9,
-      letterSpacing: 1.4,
-    },
+
     heading: {
       color: c.text,
       fontFamily: fonts.bold,
-      fontSize: 29,
-      marginTop: 3,
+      fontSize: 25,
     },
+
     subtitle: {
       color: c.muted,
       fontFamily: fonts.regular,
-      fontSize: 10,
-      lineHeight: 16,
+      fontSize: 11,
+      lineHeight: 17,
       marginTop: 5,
-      marginBottom: 22,
+      marginBottom: 20,
     },
+
     loading: {
       alignItems: "center",
-      paddingVertical: 45,
+      paddingVertical: 40,
     },
+
     loadingText: {
       color: c.muted,
       fontFamily: fonts.regular,
       fontSize: 10,
       marginTop: 12,
     },
+
     sectionHeader: {
       flexDirection: "row",
       alignItems: "center",
       gap: 9,
       marginBottom: 12,
     },
+
     sectionTitle: {
       color: c.text,
       fontFamily: fonts.bold,
-      fontSize: 13,
+      fontSize: 15,
     },
+
     countBadge: {
-      minWidth: 22,
-      height: 22,
+      minWidth: 23,
+      height: 23,
       borderRadius: 8,
       backgroundColor: c.surfaceElevated,
       alignItems: "center",
       justifyContent: "center",
       paddingHorizontal: 6,
     },
+
     countText: {
       color: palette.brand,
       fontFamily: fonts.bold,
       fontSize: 10,
     },
+
     card: {
       backgroundColor: c.surface,
       borderWidth: 1,
@@ -257,46 +263,55 @@ const styles = (c: any) =>
       padding: 14,
       marginBottom: 11,
     },
+
     cardTop: {
       flexDirection: "row",
       alignItems: "center",
       gap: 11,
     },
+
     iconBox: {
-      width: 43,
-      height: 43,
+      width: 42,
+      height: 42,
       borderRadius: 13,
       backgroundColor: c.surfaceElevated,
       alignItems: "center",
       justifyContent: "center",
     },
+
     cardContent: {
       flex: 1,
     },
+
     cardEyebrow: {
       color: palette.brand,
       fontFamily: fonts.bold,
-      fontSize: 8,
-      letterSpacing: 0.8,
+      fontSize: 9,
+      letterSpacing: 0.4,
     },
+
     cardTitle: {
       color: c.text,
       fontFamily: fonts.semibold,
       fontSize: 12,
+      lineHeight: 17,
       marginTop: 4,
     },
+
     cardDetail: {
       color: c.muted,
       fontFamily: fonts.medium,
-      fontSize: 9,
+      fontSize: 10,
       marginTop: 5,
     },
+
     cardAddress: {
       color: c.muted,
       fontFamily: fonts.regular,
-      fontSize: 9,
+      fontSize: 10,
       marginTop: 3,
     },
+
     cardFooter: {
       borderTopWidth: 1,
       borderTopColor: c.border,
@@ -306,35 +321,39 @@ const styles = (c: any) =>
       alignItems: "center",
       justifyContent: "space-between",
     },
+
     footerAction: {
       color: palette.brand,
       fontFamily: fonts.bold,
-      fontSize: 8,
-      letterSpacing: 0.8,
+      fontSize: 9,
     },
+
     empty: {
       backgroundColor: c.surface,
       borderWidth: 1,
       borderColor: c.border,
-      borderRadius: 17,
-      padding: 28,
+      borderRadius: 16,
+      padding: 24,
       alignItems: "center",
       marginTop: 5,
     },
+
     emptyIcon: {
-      width: 55,
-      height: 55,
-      borderRadius: 17,
+      width: 52,
+      height: 52,
+      borderRadius: 16,
       backgroundColor: c.surfaceElevated,
       alignItems: "center",
       justifyContent: "center",
     },
+
     emptyTitle: {
       color: c.text,
       fontFamily: fonts.bold,
-      fontSize: 13,
+      fontSize: 14,
       marginTop: 12,
     },
+
     emptyText: {
       color: c.muted,
       fontFamily: fonts.regular,
@@ -343,12 +362,12 @@ const styles = (c: any) =>
       textAlign: "center",
       marginTop: 6,
     },
+
     footer: {
       color: c.muted,
       fontFamily: fonts.medium,
-      fontSize: 8,
+      fontSize: 9,
       textAlign: "center",
-      letterSpacing: 0.8,
       marginTop: 25,
     },
   });

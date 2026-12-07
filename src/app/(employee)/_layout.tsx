@@ -1,3 +1,4 @@
+
 import React from "react";
 import { Tabs } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
@@ -37,7 +38,7 @@ export default function EmployeeLayout() {
           title: "Home",
           tabBarIcon: ({ color, size, focused }) => (
             <Ionicons
-              name={focused ? "grid" : "grid-outline"}
+              name={focused ? "home" : "home-outline"}
               size={size}
               color={String(color)}
             />
@@ -45,13 +46,15 @@ export default function EmployeeLayout() {
         }}
       />
 
+      
+
       <Tabs.Screen
-        name="alerts"
+        name="shifts"
         options={{
-          title: "Alerts",
+          title: "Shifts",
           tabBarIcon: ({ color, size, focused }) => (
             <Ionicons
-              name={focused ? "notifications" : "notifications-outline"}
+              name={focused ? "briefcase" : "briefcase-outline"}
               size={size}
               color={String(color)}
             />
@@ -65,7 +68,7 @@ export default function EmployeeLayout() {
           title: "Schedule",
           tabBarIcon: ({ color, size, focused }) => (
             <Ionicons
-              name={focused ? "calendar" : "calendar-outline"}
+              name={focused ? "time" : "time-outline"}
               size={size}
               color={String(color)}
             />
@@ -73,13 +76,15 @@ export default function EmployeeLayout() {
         }}
       />
 
+      
+
       <Tabs.Screen
-        name="shifts"
+        name="alerts"
         options={{
-          title: "Shifts",
+          title: "Alerts",
           tabBarIcon: ({ color, size, focused }) => (
             <Ionicons
-              name={focused ? "briefcase" : "briefcase-outline"}
+              name={focused ? "notifications" : "notifications-outline"}
               size={size}
               color={String(color)}
             />
@@ -98,14 +103,6 @@ export default function EmployeeLayout() {
               color={String(color)}
             />
           ),
-        }}
-      />
-
-      {/* Detail page is accessible through a shift card, not the navbar. */}
-      <Tabs.Screen
-        name="shift/[id]"
-        options={{
-          href: null,
         }}
       />
     </Tabs>

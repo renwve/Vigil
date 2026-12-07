@@ -1,3 +1,4 @@
+
 import React, { useEffect, useMemo, useState } from "react";
 import {
   ActivityIndicator,
@@ -106,16 +107,16 @@ export default function BookScreen() {
 
   const statusLabel = (status: string) => {
     const labels: Record<string, string> = {
-      Listed: "AWAITING ADMIN REVIEW",
-      Pending: "PENDING REVIEW",
-      AwaitingClientApproval: "ACTION NEEDED",
-      ClientApproved: "APPROVED",
-      Staffing: "FINDING GUARDS",
-      Confirmed: "GUARD ASSIGNED",
-      Completed: "COMPLETED",
-      Cancelled: "CANCELLED",
+      Listed: "Awaiting admin review",
+      Pending: "Pending review",
+      AwaitingClientApproval: "Action needed",
+      ClientApproved: "Approved",
+      Staffing: "Finding guards",
+      Confirmed: "Guard assigned",
+      Completed: "Completed",
+      Cancelled: "Cancelled",
     };
-    return labels[status] ?? status.replace(/_/g, " ").toUpperCase();
+    return labels[status] ?? status.replace(/_/g, " ");
   };
 
   const handleCancel = (booking: SecurityBooking) => {
@@ -213,7 +214,7 @@ export default function BookScreen() {
               name={expanded ? "chevron-up" : "chevron-down"}
               size={17}
               color={colors.muted}
-              style={{ marginTop: 12 }}
+              style={{ marginTop: 9 }}
             />
           </View>
         </TouchableOpacity>
@@ -221,47 +222,48 @@ export default function BookScreen() {
         {expanded && (
           <View style={s.expanded}>
             <View style={s.separator} />
+
             <Info
-              label="DATE"
+              label="Date"
               value={formatDate(booking.date)}
               colors={colors}
             />
             <Info
-              label="TIME"
+              label="Time"
               value={`${formatTime(booking.startTime)} – ${formatTime(
                 booking.endTime
               )}`}
               colors={colors}
             />
-            <Info label="LOCATION" value={booking.address} colors={colors} />
+            <Info label="Location" value={booking.address} colors={colors} />
             <Info
-              label="GUARDS NEEDED"
+              label="Guards needed"
               value={String(guards)}
               colors={colors}
             />
             <Info
-              label="BOOKING STATUS"
+              label="Booking status"
               value={statusLabel(booking.status)}
               colors={colors}
             />
 
             {booking.details ? (
               <Info
-                label="BOOKING DETAILS"
+                label="Booking details"
                 value={booking.details}
                 colors={colors}
               />
             ) : null}
             {booking.instructions ? (
               <Info
-                label="SPECIAL INSTRUCTIONS"
+                label="Special instructions"
                 value={booking.instructions}
                 colors={colors}
               />
             ) : null}
             {booking.employeeName ? (
               <Info
-                label="ASSIGNED GUARD"
+                label="Assigned guard"
                 value={booking.employeeName}
                 colors={colors}
               />
@@ -288,7 +290,7 @@ export default function BookScreen() {
                 {cancelingId === booking.id ? (
                   <ActivityIndicator color={palette.danger} />
                 ) : (
-                  <Text style={s.cancelText}>CANCEL REQUEST</Text>
+                  <Text style={s.cancelText}>Cancel request</Text>
                 )}
               </TouchableOpacity>
             ) : null}
@@ -305,11 +307,12 @@ export default function BookScreen() {
         contentContainerStyle={s.content}
         showsVerticalScrollIndicator={false}
       >
-        <Text style={s.eyebrow}>CLIENT SERVICES</Text>
-        <Text style={s.heading}>My Bookings</Text>
-        <Text style={s.subtitle}>
-          Create a security request and keep track of its progress.
-        </Text>
+        <View style={s.headingContainer}>
+          <Text style={s.heading}>My Bookings</Text>
+          <Text style={s.subtitle}>
+            Create a security request and keep track of its progress.
+          </Text>
+        </View>
 
         <TouchableOpacity activeOpacity={0.88} onPress={() => setShowNew(true)}>
           <LinearGradient
@@ -320,7 +323,7 @@ export default function BookScreen() {
               <Ionicons name="add" size={25} color="#FFFFFF" />
             </View>
             <View style={{ flex: 1 }}>
-              <Text style={s.createTitle}>Book Security</Text>
+              <Text style={s.createTitle}>Book security</Text>
               <Text style={s.createSubtitle}>
                 Create a new security request
               </Text>
@@ -330,7 +333,7 @@ export default function BookScreen() {
         </TouchableOpacity>
 
         <SectionTitle
-          title="ACTIVE BOOKINGS"
+          title="Active bookings"
           count={activeBookings.length}
           colors={colors}
         />
@@ -353,7 +356,7 @@ export default function BookScreen() {
         )}
 
         <SectionTitle
-          title="COMPLETED & CANCELLED"
+          title="Completed & cancelled"
           count={pastBookings.length}
           colors={colors}
         />
@@ -366,7 +369,7 @@ export default function BookScreen() {
           pastBookings.map((booking) => renderBooking(booking, true))
         )}
 
-        <Text style={s.footer}>VIGIL · YOUR SAFETY, OUR PRIORITY</Text>
+        <Text style={s.footer}>Protection when you need it most.</Text>
       </ScrollView>
     </View>
   );
@@ -382,13 +385,13 @@ function Info({
   colors: ReturnType<typeof useTheme>["colors"];
 }) {
   return (
-    <View style={{ marginBottom: 13 }}>
+    <View style={{ marginBottom: 12 }}>
       <Text
         style={{
           color: colors.muted,
           fontFamily: fonts.bold,
-          fontSize: 8,
-          letterSpacing: 1,
+          fontSize: 9,
+          letterSpacing: 0.4,
         }}
       >
         {label}
@@ -397,9 +400,9 @@ function Info({
         style={{
           color: colors.text,
           fontFamily: fonts.medium,
-          fontSize: 11,
+          fontSize: 10,
           marginTop: 4,
-          lineHeight: 17,
+          lineHeight: 16,
         }}
       >
         {value || "Not provided"}
@@ -423,16 +426,15 @@ function SectionTitle({
         flexDirection: "row",
         justifyContent: "space-between",
         alignItems: "center",
-        marginTop: 25,
-        marginBottom: 12,
+        marginTop: 22,
+        marginBottom: 11,
       }}
     >
       <Text
         style={{
           color: colors.muted,
           fontFamily: fonts.bold,
-          fontSize: 9,
-          letterSpacing: 1.1,
+          fontSize: 11,
         }}
       >
         {title}
@@ -463,8 +465,8 @@ function EmptyState({
         backgroundColor: colors.surface,
         borderWidth: 1,
         borderColor: colors.border,
-        borderRadius: 17,
-        padding: 25,
+        borderRadius: 16,
+        padding: 22,
         alignItems: "center",
       }}
     >
@@ -497,45 +499,51 @@ function EmptyState({
 
 const styles = (c: ReturnType<typeof useTheme>["colors"]) =>
   StyleSheet.create({
-    container: { flex: 1, backgroundColor: c.background },
-    content: { padding: 20, paddingBottom: 40 },
-    eyebrow: {
-      color: palette.brand,
-      fontFamily: fonts.bold,
-      fontSize: 9,
-      letterSpacing: 1.5,
+    container: {
+      flex: 1,
+      backgroundColor: c.background,
+    },
+    content: {
+      paddingHorizontal: 18,
+      paddingTop: 19,
+      paddingBottom: 28,
+    },
+    headingContainer: {
+      marginBottom: 20,
     },
     heading: {
       color: c.text,
       fontFamily: fonts.bold,
-      fontSize: 29,
-      marginTop: 5,
+      fontSize: 25,
     },
     subtitle: {
       color: c.muted,
       fontFamily: fonts.regular,
       fontSize: 11,
       lineHeight: 17,
-      marginTop: 6,
-      marginBottom: 20,
+      marginTop: 5,
     },
     createButton: {
-      minHeight: 76,
-      borderRadius: 17,
-      paddingHorizontal: 15,
+      minHeight: 72,
+      borderRadius: 16,
+      paddingHorizontal: 14,
       flexDirection: "row",
       alignItems: "center",
     },
     createIcon: {
-      width: 42,
-      height: 42,
-      borderRadius: 13,
+      width: 40,
+      height: 40,
+      borderRadius: 12,
       backgroundColor: "rgba(255,255,255,0.18)",
       alignItems: "center",
       justifyContent: "center",
       marginRight: 12,
     },
-    createTitle: { color: "#FFFFFF", fontFamily: fonts.bold, fontSize: 13 },
+    createTitle: {
+      color: "#FFFFFF",
+      fontFamily: fonts.bold,
+      fontSize: 13,
+    },
     createSubtitle: {
       color: "rgba(255,255,255,0.82)",
       fontFamily: fonts.regular,
@@ -547,17 +555,24 @@ const styles = (c: ReturnType<typeof useTheme>["colors"]) =>
       borderWidth: 1,
       borderColor: c.border,
       borderRadius: 16,
-      marginBottom: 11,
+      marginBottom: 12,
       overflow: "hidden",
     },
     cardTop: {
-      minHeight: 94,
-      padding: 15,
+      minHeight: 88,
+      padding: 14,
       flexDirection: "row",
       alignItems: "center",
     },
-    cardMain: { flex: 1, paddingRight: 8 },
-    eventTitle: { color: c.text, fontFamily: fonts.bold, fontSize: 14 },
+    cardMain: {
+      flex: 1,
+      paddingRight: 8,
+    },
+    eventTitle: {
+      color: c.text,
+      fontFamily: fonts.bold,
+      fontSize: 13,
+    },
     service: {
       color: c.muted,
       fontFamily: fonts.medium,
@@ -568,27 +583,45 @@ const styles = (c: ReturnType<typeof useTheme>["colors"]) =>
       flexDirection: "row",
       alignItems: "center",
       gap: 5,
-      marginTop: 9,
+      marginTop: 8,
     },
-    metaText: { color: c.muted, fontFamily: fonts.regular, fontSize: 9 },
-    cardRight: { alignItems: "flex-end", maxWidth: 125 },
-    statusPill: { borderRadius: 8, paddingHorizontal: 8, paddingVertical: 6 },
+    metaText: {
+      color: c.muted,
+      fontFamily: fonts.regular,
+      fontSize: 9,
+    },
+    cardRight: {
+      alignItems: "flex-end",
+      maxWidth: 125,
+    },
+    statusPill: {
+      borderRadius: 7,
+      paddingHorizontal: 8,
+      paddingVertical: 6,
+    },
     statusText: {
       fontFamily: fonts.bold,
       fontSize: 7,
       letterSpacing: 0.4,
       textAlign: "center",
     },
-    expanded: { padding: 15, paddingTop: 0 },
-    separator: { height: 1, backgroundColor: c.border, marginBottom: 15 },
+    expanded: {
+      paddingHorizontal: 14,
+      paddingBottom: 14,
+    },
+    separator: {
+      height: 1,
+      backgroundColor: c.border,
+      marginBottom: 13,
+    },
     privacyNote: {
       flexDirection: "row",
       gap: 8,
       alignItems: "flex-start",
       backgroundColor: c.surfaceElevated,
-      borderRadius: 11,
+      borderRadius: 10,
       padding: 11,
-      marginTop: 4,
+      marginTop: 3,
     },
     privacyText: {
       flex: 1,
@@ -598,19 +631,18 @@ const styles = (c: ReturnType<typeof useTheme>["colors"]) =>
       lineHeight: 15,
     },
     cancelButton: {
-      minHeight: 43,
+      minHeight: 40,
       borderWidth: 1,
       borderColor: palette.danger,
-      borderRadius: 11,
+      borderRadius: 10,
       alignItems: "center",
       justifyContent: "center",
-      marginTop: 13,
+      marginTop: 12,
     },
     cancelText: {
       color: palette.danger,
       fontFamily: fonts.bold,
-      fontSize: 9,
-      letterSpacing: 0.8,
+      fontSize: 10,
     },
     smallEmpty: {
       color: c.muted,
@@ -622,9 +654,8 @@ const styles = (c: ReturnType<typeof useTheme>["colors"]) =>
     footer: {
       color: c.muted,
       fontFamily: fonts.medium,
-      fontSize: 8,
-      letterSpacing: 1,
+      fontSize: 9,
       textAlign: "center",
-      marginTop: 30,
+      marginTop: 15,
     },
   });

@@ -1,3 +1,4 @@
+
 import React from "react";
 import { Tabs } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
@@ -37,7 +38,7 @@ export default function AdministratorLayout() {
           title: "Home",
           tabBarIcon: ({ color, size, focused }) => (
             <Ionicons
-              name={focused ? "grid" : "grid-outline"}
+              name={focused ? "home" : "home-outline"}
               size={size}
               color={String(color)}
             />

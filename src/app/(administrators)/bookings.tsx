@@ -1,3 +1,4 @@
+
 import React, { useEffect, useMemo, useState } from "react";
 import {
   ActivityIndicator,
@@ -89,14 +90,14 @@ export default function AdminBookingsScreen() {
 
   const statusLabel = (status: string) => {
     const labels: Record<string, string> = {
-      Pending: "PENDING REVIEW",
-      ClientApproved: "CLIENT APPROVED",
-      Staffing: "AVAILABLE TO EMPLOYEES",
-      Confirmed: "EMPLOYEE ACCEPTED",
-      Completed: "COMPLETED",
-      Cancelled: "CANCELLED",
+      Pending: "Pending review",
+      ClientApproved: "Client approved",
+      Staffing: "Available to employees",
+      Confirmed: "Employee accepted",
+      Completed: "Completed",
+      Cancelled: "Cancelled",
     };
-    return labels[status] ?? status.replace(/_/g, " ").toUpperCase();
+    return labels[status] ?? status.replace(/_/g, " ");
   };
 
   const formatDate = (value: string) => {
@@ -208,9 +209,9 @@ export default function AdminBookingsScreen() {
         </TouchableOpacity>
 
         <View style={s.cardInfo}>
-          <Info label="SERVICE ADDRESS" value={booking.address} colors={colors} />
+          <Info label="Service address" value={booking.address} colors={colors} />
           <Info
-            label="GUARDS REQUESTED"
+            label="Guards requested"
             value={String(
               booking.guardsNeeded || booking.guards || "Not specified"
             )}
@@ -224,7 +225,7 @@ export default function AdminBookingsScreen() {
               <Ionicons name="person" size={16} color={palette.success} />
             </View>
             <View style={{ flex: 1 }}>
-              <Text style={s.employeeLabel}>EMPLOYEE ACCEPTED</Text>
+              <Text style={s.employeeLabel}>Employee accepted</Text>
               <Text style={s.employeeName}>
                 {booking.employeeName || "Employee name unavailable"}
               </Text>
@@ -255,39 +256,39 @@ export default function AdminBookingsScreen() {
           <View style={s.expanded}>
             <View style={s.separator} />
 
-            <Text style={s.sectionLabel}>BOOKING INFORMATION</Text>
-            <Info label="CLIENT USER ID" value={booking.userId} colors={colors} />
-            <Info label="EVENT" value={booking.eventType} colors={colors} />
-            <Info label="SERVICE" value={booking.serviceType} colors={colors} />
+            <Text style={s.sectionLabel}>Booking information</Text>
+            <Info label="Client user ID" value={booking.userId} colors={colors} />
+            <Info label="Event" value={booking.eventType} colors={colors} />
+            <Info label="Service" value={booking.serviceType} colors={colors} />
             <Info
-              label="DATE"
+              label="Date"
               value={formatDate(booking.date || booking.eventDate)}
               colors={colors}
             />
             <Info
-              label="TIME"
+              label="Time"
               value={`${formatTime(booking.startTime)} – ${formatTime(
                 booking.endTime
               )}`}
               colors={colors}
             />
-            <Info label="ADDRESS" value={booking.address} colors={colors} />
-            <Info label="DETAILS" value={booking.details} colors={colors} />
+            <Info label="Address" value={booking.address} colors={colors} />
+            <Info label="Details" value={booking.details} colors={colors} />
             <Info
-              label="INSTRUCTIONS"
+              label="Instructions"
               value={booking.instructions}
               colors={colors}
             />
 
             {booking.uniformRequired ? (
-              <Info label="UNIFORM" value="Uniform required" colors={colors} />
+              <Info label="Uniform" value="Uniform required" colors={colors} />
             ) : null}
 
             {booking.privateInvestigation ? (
               <>
-                <Text style={s.sectionLabel}>PRIVATE INVESTIGATION</Text>
+                <Text style={s.sectionLabel}>Private investigation</Text>
                 <Info
-                  label="INVESTIGATION DETAILS"
+                  label="Investigation details"
                   value={booking.investigationDetails}
                   colors={colors}
                 />
@@ -296,14 +297,14 @@ export default function AdminBookingsScreen() {
 
             {booking.vipRequired ? (
               <>
-                <Text style={s.sectionLabel}>VIP PROTECTION</Text>
+                <Text style={s.sectionLabel}>VIP protection</Text>
                 <Info
-                  label="VIP NAMES"
+                  label="VIP names"
                   value={booking.vipNames}
                   colors={colors}
                 />
                 <Info
-                  label="VIP DETAILS"
+                  label="VIP details"
                   value={booking.vipDetails}
                   colors={colors}
                 />
@@ -312,29 +313,29 @@ export default function AdminBookingsScreen() {
 
             {booking.movingFrom || booking.movingTo ? (
               <>
-                <Text style={s.sectionLabel}>MOVING SECURITY</Text>
+                <Text style={s.sectionLabel}>Moving security</Text>
                 <Info
-                  label="MOVING FROM"
+                  label="Moving from"
                   value={booking.movingFrom}
                   colors={colors}
                 />
                 <Info
-                  label="MOVING TO"
+                  label="Moving to"
                   value={booking.movingTo}
                   colors={colors}
                 />
                 <Info
-                  label="MOVING DATE"
+                  label="Moving date"
                   value={booking.movingDate}
                   colors={colors}
                 />
                 <Info
-                  label="ACCESS"
+                  label="Access"
                   value={booking.movingAccess}
                   colors={colors}
                 />
                 <Info
-                  label="ITEMS TO PROTECT"
+                  label="Items to protect"
                   value={booking.itemsToProtect}
                   colors={colors}
                 />
@@ -344,15 +345,15 @@ export default function AdminBookingsScreen() {
             {booking.alcoholServed ? (
               <>
                 <Text style={s.sectionLabel}>
-                  ALCOHOL-RELATED REQUIREMENTS
+                  Alcohol-related requirements
                 </Text>
                 <Info
-                  label="REQUIREMENTS"
+                  label="Requirements"
                   value={booking.alcoholRequirements}
                   colors={colors}
                 />
                 <Info
-                  label="PREFERRED QUALIFICATION"
+                  label="Preferred qualification"
                   value={booking.alcoholCredential}
                   colors={colors}
                 />
@@ -360,34 +361,34 @@ export default function AdminBookingsScreen() {
             ) : null}
 
             <Info
-              label="EXPECTED GUESTS"
+              label="Expected guests"
               value={booking.expectedGuests}
               colors={colors}
             />
             <Info
-              label="AGE RESTRICTIONS"
+              label="Age restrictions"
               value={booking.ageRestrictions}
               colors={colors}
             />
             <Info
-              label="ACCESS REQUIREMENTS"
+              label="Access requirements"
               value={booking.accessRequirements}
               colors={colors}
             />
 
-            <Text style={s.sectionLabel}>STAFFING</Text>
+            <Text style={s.sectionLabel}>Staffing</Text>
             <Info
-              label="ASSIGNED EMPLOYEE"
+              label="Assigned employee"
               value={booking.employeeName || "Not assigned"}
               colors={colors}
             />
             <Info
-              label="EMPLOYEE RESPONSE"
+              label="Employee response"
               value={booking.employeeResponse || "No response yet"}
               colors={colors}
             />
             <Info
-              label="CLOCK STATUS"
+              label="Clock status"
               value={booking.employeeClockStatus || "Not clocked in"}
               colors={colors}
             />
@@ -410,7 +411,7 @@ export default function AdminBookingsScreen() {
                   size={16}
                   color="#FFFFFF"
                 />
-                <Text style={s.releaseText}>RELEASE TO EMPLOYEES</Text>
+                <Text style={s.releaseText}>Release to employees</Text>
               </>
             )}
           </TouchableOpacity>
@@ -420,7 +421,7 @@ export default function AdminBookingsScreen() {
           <View style={s.releasedFooter}>
             <Ionicons name="people-outline" size={15} color={palette.brand} />
             <Text style={s.releasedText}>
-              VISIBLE TO ELIGIBLE EMPLOYEES
+              Visible to eligible employees
             </Text>
           </View>
         ) : null}
@@ -435,22 +436,23 @@ export default function AdminBookingsScreen() {
         contentContainerStyle={s.content}
         showsVerticalScrollIndicator={false}
       >
-        <Text style={s.eyebrow}>ADMINISTRATION</Text>
-        <Text style={s.heading}>Bookings</Text>
-        <Text style={s.subtitle}>
-          Review approved requests, release shifts, and monitor employee
-          responses.
-        </Text>
+        <View style={s.headingContainer}>
+          <Text style={s.heading}>Bookings</Text>
+          <Text style={s.subtitle}>
+            Review approved requests, release shifts, and monitor employee
+            responses.
+          </Text>
+        </View>
 
         <View style={s.statsRow}>
-          <StatCard label="APPROVED" value={counts.approved} colors={colors} />
-          <StatCard label="STAFFING" value={counts.staffing} colors={colors} />
-          <StatCard label="ASSIGNED" value={counts.assigned} colors={colors} />
+          <StatCard label="Approved" value={counts.approved} colors={colors} />
+          <StatCard label="Staffing" value={counts.staffing} colors={colors} />
+          <StatCard label="Assigned" value={counts.assigned} colors={colors} />
         </View>
 
         <View style={s.sectionHeader}>
-          <Text style={s.sectionTitle}>BOOKING OVERVIEW</Text>
-          <Text style={s.totalCount}>{bookings.length} TOTAL</Text>
+          <Text style={s.sectionTitle}>Booking overview</Text>
+          <Text style={s.totalCount}>{bookings.length} total</Text>
         </View>
 
         {loading ? (
@@ -482,7 +484,7 @@ export default function AdminBookingsScreen() {
           bookings.map(renderBooking)
         )}
 
-        <Text style={s.footer}>VIGIL · YOUR SAFETY, OUR PRIORITY</Text>
+        <Text style={s.footer}>Protection when you need it most.</Text>
       </ScrollView>
     </View>
   );
@@ -505,8 +507,8 @@ function Info({
         style={{
           color: colors.muted,
           fontFamily: fonts.bold,
-          fontSize: 8,
-          letterSpacing: 1,
+          fontSize: 9,
+          letterSpacing: 0.4,
         }}
       >
         {label}
@@ -550,8 +552,7 @@ function StatCard({
         style={{
           color: colors.muted,
           fontFamily: fonts.bold,
-          fontSize: 7,
-          letterSpacing: 0.7,
+          fontSize: 9,
         }}
       >
         {label}
@@ -572,42 +573,51 @@ function StatCard({
 
 const styles = (c: ReturnType<typeof useTheme>["colors"]) =>
   StyleSheet.create({
-    container: { flex: 1, backgroundColor: c.background },
-    content: { padding: 20, paddingBottom: 40 },
-    eyebrow: {
-      color: palette.brand,
-      fontFamily: fonts.bold,
-      fontSize: 9,
-      letterSpacing: 1.5,
+    container: {
+      flex: 1,
+      backgroundColor: c.background,
+    },
+    content: {
+      paddingHorizontal: 18,
+      paddingTop: 19,
+      paddingBottom: 28,
+    },
+    headingContainer: {
+      marginBottom: 20,
     },
     heading: {
       color: c.text,
       fontFamily: fonts.bold,
-      fontSize: 29,
-      marginTop: 5,
+      fontSize: 25,
     },
     subtitle: {
       color: c.muted,
       fontFamily: fonts.regular,
       fontSize: 11,
       lineHeight: 17,
-      marginTop: 6,
-      marginBottom: 20,
+      marginTop: 5,
     },
-    statsRow: { flexDirection: "row", gap: 9, marginBottom: 25 },
+    statsRow: {
+      flexDirection: "row",
+      gap: 9,
+      marginBottom: 22,
+    },
     sectionHeader: {
       flexDirection: "row",
       alignItems: "center",
       justifyContent: "space-between",
-      marginBottom: 12,
+      marginBottom: 11,
     },
     sectionTitle: {
       color: c.muted,
       fontFamily: fonts.bold,
-      fontSize: 9,
-      letterSpacing: 1.1,
+      fontSize: 11,
     },
-    totalCount: { color: palette.brand, fontFamily: fonts.bold, fontSize: 9 },
+    totalCount: {
+      color: palette.brand,
+      fontFamily: fonts.bold,
+      fontSize: 10,
+    },
     card: {
       backgroundColor: c.surface,
       borderWidth: 1,
@@ -616,17 +626,35 @@ const styles = (c: ReturnType<typeof useTheme>["colors"]) =>
       marginBottom: 12,
       overflow: "hidden",
     },
-    cardHeader: { padding: 15, flexDirection: "row", alignItems: "center" },
-    headerMain: { flex: 1, paddingRight: 8 },
+    cardHeader: {
+      padding: 14,
+      flexDirection: "row",
+      alignItems: "center",
+    },
+    headerMain: {
+      flex: 1,
+      paddingRight: 8,
+    },
     statusRow: {
       flexDirection: "row",
       alignItems: "center",
       gap: 6,
       marginBottom: 8,
     },
-    statusDot: { width: 6, height: 6, borderRadius: 3 },
-    statusText: { fontFamily: fonts.bold, fontSize: 8, letterSpacing: 0.5 },
-    cardTitle: { color: c.text, fontFamily: fonts.bold, fontSize: 14 },
+    statusDot: {
+      width: 6,
+      height: 6,
+      borderRadius: 3,
+    },
+    statusText: {
+      fontFamily: fonts.bold,
+      fontSize: 8,
+    },
+    cardTitle: {
+      color: c.text,
+      fontFamily: fonts.bold,
+      fontSize: 13,
+    },
     cardSubtitle: {
       color: c.muted,
       fontFamily: fonts.medium,
@@ -637,18 +665,25 @@ const styles = (c: ReturnType<typeof useTheme>["colors"]) =>
       flexDirection: "row",
       alignItems: "center",
       gap: 5,
-      marginTop: 9,
+      marginTop: 8,
     },
-    metaText: { color: c.muted, fontFamily: fonts.regular, fontSize: 9 },
-    cardInfo: { paddingHorizontal: 15, paddingBottom: 5 },
+    metaText: {
+      color: c.muted,
+      fontFamily: fonts.regular,
+      fontSize: 9,
+    },
+    cardInfo: {
+      paddingHorizontal: 14,
+      paddingBottom: 4,
+    },
     employeeBox: {
       flexDirection: "row",
       alignItems: "center",
       gap: 10,
       marginHorizontal: 14,
       marginBottom: 13,
-      padding: 12,
-      borderRadius: 12,
+      padding: 11,
+      borderRadius: 11,
       backgroundColor: "rgba(21,154,114,0.10)",
     },
     employeeIcon: {
@@ -662,8 +697,7 @@ const styles = (c: ReturnType<typeof useTheme>["colors"]) =>
     employeeLabel: {
       color: palette.success,
       fontFamily: fonts.bold,
-      fontSize: 7,
-      letterSpacing: 0.8,
+      fontSize: 8,
     },
     employeeName: {
       color: c.text,
@@ -693,21 +727,27 @@ const styles = (c: ReturnType<typeof useTheme>["colors"]) =>
       fontFamily: fonts.medium,
       fontSize: 9,
     },
-    expanded: { padding: 15, paddingTop: 0 },
-    separator: { height: 1, backgroundColor: c.border, marginBottom: 15 },
+    expanded: {
+      paddingHorizontal: 14,
+      paddingBottom: 14,
+    },
+    separator: {
+      height: 1,
+      backgroundColor: c.border,
+      marginBottom: 13,
+    },
     sectionLabel: {
       color: palette.brand,
       fontFamily: fonts.bold,
-      fontSize: 8,
-      letterSpacing: 1,
+      fontSize: 10,
       marginTop: 8,
-      marginBottom: 13,
+      marginBottom: 12,
     },
     releaseButton: {
-      minHeight: 44,
+      minHeight: 42,
       marginHorizontal: 14,
       marginBottom: 14,
-      borderRadius: 11,
+      borderRadius: 10,
       backgroundColor: palette.brand,
       flexDirection: "row",
       alignItems: "center",
@@ -717,30 +757,28 @@ const styles = (c: ReturnType<typeof useTheme>["colors"]) =>
     releaseText: {
       color: "#FFFFFF",
       fontFamily: fonts.bold,
-      fontSize: 9,
-      letterSpacing: 0.7,
+      fontSize: 10,
     },
     releasedFooter: {
       flexDirection: "row",
       alignItems: "center",
       gap: 7,
-      paddingHorizontal: 15,
-      paddingVertical: 13,
+      paddingHorizontal: 14,
+      paddingVertical: 12,
       borderTopWidth: 1,
       borderTopColor: c.border,
     },
     releasedText: {
       color: palette.brand,
       fontFamily: fonts.bold,
-      fontSize: 8,
-      letterSpacing: 0.7,
+      fontSize: 9,
     },
     empty: {
       backgroundColor: c.surface,
       borderWidth: 1,
       borderColor: c.border,
-      borderRadius: 17,
-      padding: 27,
+      borderRadius: 16,
+      padding: 22,
       alignItems: "center",
     },
     emptyTitle: {
@@ -760,9 +798,8 @@ const styles = (c: ReturnType<typeof useTheme>["colors"]) =>
     footer: {
       color: c.muted,
       fontFamily: fonts.medium,
-      fontSize: 8,
-      letterSpacing: 1,
+      fontSize: 9,
       textAlign: "center",
-      marginTop: 28,
+      marginTop: 15,
     },
   });

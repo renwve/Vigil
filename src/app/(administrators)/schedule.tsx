@@ -77,15 +77,19 @@ const getMonthLabel = (date: Date): string =>
   });
 
 const getCalendarDays = (month: Date): Date[] => {
-  const firstDay = new Date(month.getFullYear(), month.getMonth(), 1);
+  const year = month.getFullYear();
+  const monthIndex = month.getMonth();
 
-  const start = new Date(
-    firstDay.getFullYear(),
-    firstDay.getMonth(),
-    firstDay.getDate() - firstDay.getDay()
-  );
+  const firstDay = new Date(year, monthIndex, 1);
+  const daysInMonth = new Date(year, monthIndex + 1, 0).getDate();
 
-  return Array.from({ length: 42 }, (_, index) => {
+  const leadingDays = firstDay.getDay();
+  const totalDays = leadingDays + daysInMonth;
+  const weeksNeeded = Math.ceil(totalDays / 7);
+
+  const start = new Date(year, monthIndex, 1 - leadingDays);
+
+  return Array.from({ length: weeksNeeded * 7 }, (_, index) => {
     const date = new Date(start);
     date.setDate(start.getDate() + index);
     return date;
@@ -225,7 +229,6 @@ export default function AdminScheduleScreen() {
     const now = new Date();
 
     setMonth(new Date(now.getFullYear(), now.getMonth(), 1));
-
     setSelectedDate(toDateKey(now));
   };
 
@@ -275,9 +278,9 @@ export default function AdminScheduleScreen() {
   };
 
   const getStatusLabel = (status: EmployeeDayStatus) => {
-    if (status === "shift") return "ON SHIFT";
-    if (status === "available") return "AVAILABLE";
-    return "UNAVAILABLE";
+    if (status === "shift") return "On shift";
+    if (status === "available") return "Available";
+    return "Unavailable";
   };
 
   const getStatusColor = (status: EmployeeDayStatus) => {
@@ -304,7 +307,7 @@ export default function AdminScheduleScreen() {
         <View style={s.employeeCalendarHeader}>
           <Text style={s.employeeCalendarTitle}>{getMonthLabel(month)}</Text>
 
-          <Text style={s.employeeCalendarHint}>DAILY AVAILABILITY</Text>
+          <Text style={s.employeeCalendarHint}>Daily availability</Text>
         </View>
 
         <View style={s.employeeWeekHeader}>
@@ -364,7 +367,7 @@ export default function AdminScheduleScreen() {
         </View>
 
         <View style={s.selectedEmployeeDate}>
-          <Text style={s.selectedEmployeeDateLabel}>SELECTED DATE</Text>
+          <Text style={s.selectedEmployeeDateLabel}>Selected date</Text>
           <Text style={s.selectedEmployeeDateValue}>
             {formatDate(selectedDate)}
           </Text>
@@ -415,11 +418,7 @@ export default function AdminScheduleScreen() {
         key={dateKey}
         activeOpacity={0.75}
         onPress={() => setSelectedDate(dateKey)}
-        style={[
-          s.calendarDay,
-          !isCurrentMonth && s.outsideMonth,
-          isSelected && s.selectedCalendarDay,
-        ]}
+        style={[s.calendarDay, !isCurrentMonth && s.outsideMonth]}
       >
         <View
           style={[
@@ -480,7 +479,6 @@ export default function AdminScheduleScreen() {
         contentContainerStyle={s.content}
         showsVerticalScrollIndicator={false}
       >
-        <Text style={s.eyebrow}>ADMINISTRATOR WORKSPACE</Text>
         <Text style={s.heading}>Schedule</Text>
         <Text style={s.subtitle}>
           View company bookings and check employee availability across your
@@ -500,7 +498,7 @@ export default function AdminScheduleScreen() {
             <View style={s.calendarCard}>
               <View style={s.calendarHeader}>
                 <View>
-                  <Text style={s.sectionLabel}>COMPANY CALENDAR</Text>
+                  <Text style={s.sectionLabel}>Company calendar</Text>
                   <Text style={s.monthTitle}>{getMonthLabel(month)}</Text>
                 </View>
 
@@ -517,7 +515,7 @@ export default function AdminScheduleScreen() {
                   </TouchableOpacity>
 
                   <TouchableOpacity onPress={goToToday} style={s.todayButton}>
-                    <Text style={s.todayButtonText}>TODAY</Text>
+                    <Text style={s.todayButtonText}>Today</Text>
                   </TouchableOpacity>
 
                   <TouchableOpacity
@@ -534,11 +532,13 @@ export default function AdminScheduleScreen() {
               </View>
 
               <View style={s.weekHeader}>
-                {["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"].map((day) => (
-                  <Text key={day} style={s.weekHeaderText}>
-                    {day}
-                  </Text>
-                ))}
+                {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map(
+                  (day) => (
+                    <Text key={day} style={s.weekHeaderText}>
+                      {day}
+                    </Text>
+                  )
+                )}
               </View>
 
               <View style={s.calendarGrid}>
@@ -546,7 +546,10 @@ export default function AdminScheduleScreen() {
               </View>
 
               <View style={s.legend}>
-                <SmallLegend color={palette.brand} label="Scheduled booking" />
+                <SmallLegend
+                  color={palette.brand}
+                  label="Scheduled booking"
+                />
               </View>
             </View>
 
@@ -554,7 +557,7 @@ export default function AdminScheduleScreen() {
 
             <View style={s.sectionHeadingRow}>
               <View style={{ flex: 1 }}>
-                <Text style={s.sectionLabel}>SELECTED DATE</Text>
+                <Text style={s.sectionLabel}>Selected date</Text>
                 <Text style={s.sectionTitle}>{formatDate(selectedDate)}</Text>
               </View>
 
@@ -631,16 +634,16 @@ export default function AdminScheduleScreen() {
                     </View>
 
                     <View style={s.bookingFooter}>
-                      <Text style={s.bookingStatus}>
-                        {booking.status.toUpperCase()}
-                      </Text>
+                      <Text style={s.bookingStatus}>{booking.status}</Text>
 
                       {booking.employeeName ? (
                         <Text style={s.assignedEmployee}>
                           {booking.employeeName}
                         </Text>
                       ) : (
-                        <Text style={s.unassignedEmployee}>Not assigned</Text>
+                        <Text style={s.unassignedEmployee}>
+                          Not assigned
+                        </Text>
                       )}
                     </View>
                   </View>
@@ -652,7 +655,7 @@ export default function AdminScheduleScreen() {
 
             <View style={s.sectionHeadingRow}>
               <View style={{ flex: 1 }}>
-                <Text style={s.sectionLabel}>TEAM AVAILABILITY</Text>
+                <Text style={s.sectionLabel}>Team availability</Text>
                 <Text style={s.sectionTitle}>Employees</Text>
                 <Text style={s.sectionDescription}>
                   Availability for {formatDate(selectedDate)}. Select an
@@ -678,7 +681,8 @@ export default function AdminScheduleScreen() {
                 />
                 <Text style={s.emptyTitle}>No employees found</Text>
                 <Text style={s.emptyText}>
-                  Registered employees and independent guards will appear here.
+                  Registered employees and independent guards will appear
+                  here.
                 </Text>
               </View>
             ) : (
@@ -722,8 +726,8 @@ export default function AdminScheduleScreen() {
 
                         <Text style={s.employeeRole}>
                           {employee.role === "independent_security_guard"
-                            ? "INDEPENDENT GUARD"
-                            : "EMPLOYEE"}
+                            ? "Independent guard"
+                            : "Employee"}
                         </Text>
 
                         <Text style={s.employeeEmail} numberOfLines={1}>
@@ -782,7 +786,7 @@ export default function AdminScheduleScreen() {
           </>
         )}
 
-        <Text style={s.footer}>VIGIL · YOUR SAFETY, OUR PRIORITY</Text>
+        <Text style={s.footer}>Protection when you need it most.</Text>
       </ScrollView>
     </View>
   );
@@ -828,22 +832,16 @@ const styles = (c: ReturnType<typeof useTheme>["colors"]) =>
     },
 
     content: {
-      padding: 20,
-      paddingBottom: 45,
-    },
-
-    eyebrow: {
-      color: palette.brand,
-      fontFamily: fonts.bold,
-      fontSize: 9,
-      letterSpacing: 1.5,
+      paddingHorizontal: 18,
+      paddingTop: 19,
+      paddingBottom: 28,
     },
 
     heading: {
       color: c.text,
       fontFamily: fonts.bold,
-      fontSize: 29,
-      marginTop: 5,
+      fontSize: 25,
+      marginTop: 0,
     },
 
     subtitle: {
@@ -851,7 +849,7 @@ const styles = (c: ReturnType<typeof useTheme>["colors"]) =>
       fontFamily: fonts.regular,
       fontSize: 11,
       lineHeight: 17,
-      marginTop: 6,
+      marginTop: 5,
       marginBottom: 20,
     },
 
@@ -859,7 +857,7 @@ const styles = (c: ReturnType<typeof useTheme>["colors"]) =>
       backgroundColor: c.surface,
       borderWidth: 1,
       borderColor: c.border,
-      borderRadius: 18,
+      borderRadius: 16,
       padding: 14,
     },
 
@@ -867,20 +865,20 @@ const styles = (c: ReturnType<typeof useTheme>["colors"]) =>
       flexDirection: "row",
       alignItems: "center",
       justifyContent: "space-between",
-      marginBottom: 18,
+      marginBottom: 16,
     },
 
     sectionLabel: {
       color: c.muted,
       fontFamily: fonts.bold,
       fontSize: 8,
-      letterSpacing: 1.2,
+      letterSpacing: 0.4,
     },
 
     monthTitle: {
       color: c.text,
       fontFamily: fonts.bold,
-      fontSize: 18,
+      fontSize: 17,
       marginTop: 5,
     },
 
@@ -910,7 +908,7 @@ const styles = (c: ReturnType<typeof useTheme>["colors"]) =>
       color: palette.brand,
       fontFamily: fonts.bold,
       fontSize: 8,
-      letterSpacing: 0.5,
+      letterSpacing: 0.2,
     },
 
     weekHeader: {
@@ -922,7 +920,7 @@ const styles = (c: ReturnType<typeof useTheme>["colors"]) =>
       width: `${100 / 7}%`,
       color: c.muted,
       textAlign: "center",
-      fontFamily: fonts.bold,
+      fontFamily: fonts.medium,
       fontSize: 8,
     },
 
@@ -933,18 +931,13 @@ const styles = (c: ReturnType<typeof useTheme>["colors"]) =>
 
     calendarDay: {
       width: `${100 / 7}%`,
-      minHeight: 65,
+      minHeight: 61,
       alignItems: "center",
       paddingTop: 5,
-      borderRadius: 9,
     },
 
     outsideMonth: {
       opacity: 0.35,
-    },
-
-    selectedCalendarDay: {
-      backgroundColor: c.surfaceElevated,
     },
 
     dayNumberCircle: {
@@ -962,6 +955,7 @@ const styles = (c: ReturnType<typeof useTheme>["colors"]) =>
 
     selectedDayCircle: {
       backgroundColor: palette.brand,
+      borderRadius: 14,
     },
 
     dayNumber: {
@@ -1026,14 +1020,14 @@ const styles = (c: ReturnType<typeof useTheme>["colors"]) =>
       flexDirection: "row",
       alignItems: "center",
       justifyContent: "space-between",
-      marginTop: 24,
+      marginTop: 20,
       marginBottom: 12,
     },
 
     sectionTitle: {
       color: c.text,
       fontFamily: fonts.bold,
-      fontSize: 17,
+      fontSize: 15,
       marginTop: 5,
     },
 
@@ -1055,8 +1049,8 @@ const styles = (c: ReturnType<typeof useTheme>["colors"]) =>
       backgroundColor: c.surface,
       borderWidth: 1,
       borderColor: c.border,
-      borderRadius: 15,
-      padding: 22,
+      borderRadius: 16,
+      padding: 20,
       alignItems: "center",
     },
 
@@ -1080,12 +1074,12 @@ const styles = (c: ReturnType<typeof useTheme>["colors"]) =>
       backgroundColor: c.surface,
       borderWidth: 1,
       borderColor: c.border,
-      borderRadius: 15,
-      padding: 13,
+      borderRadius: 16,
+      padding: 14,
       flexDirection: "row",
       alignItems: "flex-start",
       gap: 11,
-      marginBottom: 9,
+      marginBottom: 12,
     },
 
     bookingIcon: {
@@ -1138,7 +1132,7 @@ const styles = (c: ReturnType<typeof useTheme>["colors"]) =>
       color: palette.brand,
       fontFamily: fonts.bold,
       fontSize: 7,
-      letterSpacing: 0.6,
+      letterSpacing: 0.2,
     },
 
     assignedEmployee: {
@@ -1164,8 +1158,8 @@ const styles = (c: ReturnType<typeof useTheme>["colors"]) =>
       backgroundColor: c.surface,
       borderWidth: 1,
       borderColor: c.border,
-      borderRadius: 15,
-      marginBottom: 10,
+      borderRadius: 16,
+      marginBottom: 12,
       overflow: "hidden",
     },
 
@@ -1198,8 +1192,8 @@ const styles = (c: ReturnType<typeof useTheme>["colors"]) =>
     employeeRole: {
       color: palette.brand,
       fontFamily: fonts.bold,
-      fontSize: 7,
-      letterSpacing: 0.7,
+      fontSize: 8,
+      letterSpacing: 0,
       marginTop: 4,
     },
 
@@ -1215,16 +1209,19 @@ const styles = (c: ReturnType<typeof useTheme>["colors"]) =>
       marginLeft: 4,
     },
 
-    employeeStatusPill: {
-      borderRadius: 8,
-      paddingHorizontal: 8,
-      paddingVertical: 6,
-    },
+employeeStatusPill: {
+  flexDirection: "row",
+  alignItems: "center",
+  paddingHorizontal: 9,
+  paddingVertical: 5,
+  borderRadius: 20,
+  gap: 5,
+},
 
     employeeStatusPillText: {
       fontFamily: fonts.bold,
       fontSize: 7,
-      letterSpacing: 0.4,
+      letterSpacing: 0.2,
     },
 
     expandedEmployee: {
@@ -1272,9 +1269,9 @@ const styles = (c: ReturnType<typeof useTheme>["colors"]) =>
 
     employeeCalendarHint: {
       color: c.muted,
-      fontFamily: fonts.bold,
+      fontFamily: fonts.medium,
       fontSize: 7,
-      letterSpacing: 0.6,
+      letterSpacing: 0,
     },
 
     employeeWeekHeader: {
@@ -1286,7 +1283,7 @@ const styles = (c: ReturnType<typeof useTheme>["colors"]) =>
       width: `${100 / 7}%`,
       color: c.muted,
       textAlign: "center",
-      fontFamily: fonts.bold,
+      fontFamily: fonts.medium,
       fontSize: 8,
     },
 
@@ -1336,7 +1333,7 @@ const styles = (c: ReturnType<typeof useTheme>["colors"]) =>
       color: c.muted,
       fontFamily: fonts.bold,
       fontSize: 7,
-      letterSpacing: 0.8,
+      letterSpacing: 0.2,
     },
 
     selectedEmployeeDateValue: {
@@ -1346,12 +1343,13 @@ const styles = (c: ReturnType<typeof useTheme>["colors"]) =>
       marginTop: 4,
     },
 
+
     footer: {
       color: c.muted,
       fontFamily: fonts.medium,
       fontSize: 8,
-      letterSpacing: 1,
+      letterSpacing: 0,
       textAlign: "center",
-      marginTop: 30,
+      marginTop: 25,
     },
   });

@@ -1,3 +1,4 @@
+
 import React, { useEffect, useState } from "react";
 
 import {
@@ -28,16 +29,8 @@ import PageHeader from "./PageHeader";
 import { useTheme } from "../context/ThemeContext";
 import { fonts, palette } from "../theme";
 
-type ProfileLink = {
-  icon: keyof typeof Ionicons.glyphMap;
-  title: string;
-  subtitle: string;
-  route: string;
-};
-
 type SharedProfileScreenProps = {
   roleLabel: string;
-  links: ProfileLink[];
 };
 
 type ProfileData = {
@@ -50,7 +43,6 @@ type ProfileData = {
 
 export default function SharedProfileScreen({
   roleLabel,
-  links,
 }: SharedProfileScreenProps) {
   const { colors, mode, toggleMode } = useTheme();
   const router = useRouter();
@@ -80,9 +72,7 @@ export default function SharedProfileScreen({
 
   const s = styles(colors);
 
-  // =====================================================
-  // LOAD PROFILE
-  // =====================================================
+  // Load profile
 
   useEffect(() => {
     let active = true;
@@ -140,18 +130,17 @@ export default function SharedProfileScreen({
     };
   }, []);
 
-  // =====================================================
-  // SHOW MESSAGE
-  // =====================================================
+  // Show message
 
-  function showMessage(text: string, type: "error" | "success" = "error") {
+  function showMessage(
+    text: string,
+    type: "error" | "success" = "error"
+  ) {
     setMessage(text);
     setMessageType(type);
   }
 
-  // =====================================================
-  // CHOOSE PROFILE PHOTO
-  // =====================================================
+  // Choose profile photo
 
   async function choosePhoto() {
     if (photoUploading) {
@@ -198,7 +187,10 @@ export default function SharedProfileScreen({
           ? "image/png"
           : "image/jpeg");
 
-      const photoData = await uploadProfilePhoto(asset.base64, mimeType);
+      const photoData = await uploadProfilePhoto(
+        asset.base64,
+        mimeType
+      );
 
       setProfile((current) => ({
         ...current,
@@ -218,9 +210,7 @@ export default function SharedProfileScreen({
     }
   }
 
-  // =====================================================
-  // SAVE PROFILE
-  // =====================================================
+  // Save profile
 
   async function saveProfile() {
     if (saving) {
@@ -269,9 +259,7 @@ export default function SharedProfileScreen({
     }
   }
 
-  // =====================================================
-  // CANCEL EDITING
-  // =====================================================
+  // Cancel editing
 
   function cancelEdit() {
     setName(profile.name);
@@ -280,17 +268,23 @@ export default function SharedProfileScreen({
     setMessage("");
   }
 
-  // =====================================================
-  // LOG OUT
-  // =====================================================
+  // Log out
 
   async function handleLogout() {
+    if (loggingOut) {
+      return;
+    }
+
     try {
       setLoggingOut(true);
       setMessage("");
 
       await logoutUser();
 
+      setConfirmLogout(false);
+
+      // app/index.tsx is the root route in Expo Router.
+      router.dismissAll();
       router.replace("/");
     } catch (error) {
       setLoggingOut(false);
@@ -304,9 +298,7 @@ export default function SharedProfileScreen({
     }
   }
 
-  // =====================================================
-  // LOADING SCREEN
-  // =====================================================
+  // Loading screen
 
   if (loading) {
     return (
@@ -316,9 +308,7 @@ export default function SharedProfileScreen({
     );
   }
 
-  // =====================================================
-  // DISPLAY DATA
-  // =====================================================
+  // Display data
 
   const currentPhoto =
     profile.photoData ||
@@ -329,9 +319,7 @@ export default function SharedProfileScreen({
   const displayName =
     profile.name || auth.currentUser?.displayName || "Vigil Member";
 
-  // =====================================================
-  // SCREEN
-  // =====================================================
+  // Screen
 
   return (
     <View style={s.container}>
@@ -342,12 +330,10 @@ export default function SharedProfileScreen({
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
       >
-        {/* PAGE TITLE */}
+        {/* Page heading */}
 
         <View style={s.titleRow}>
-          <View>
-            <Text style={s.title}>My Profile</Text>
-          </View>
+          <Text style={s.title}>My Profile</Text>
 
           <TouchableOpacity
             onPress={() => {
@@ -367,17 +353,21 @@ export default function SharedProfileScreen({
               color={palette.brand}
             />
 
-            <Text style={s.editText}>{editing ? "CANCEL" : "EDIT"}</Text>
+            <Text style={s.editText}>
+              {editing ? "Cancel" : "Edit"}
+            </Text>
           </TouchableOpacity>
         </View>
 
-        {/* STATUS MESSAGE */}
+        {/* Status message */}
 
         {message ? (
           <View
             style={[
               s.message,
-              messageType === "error" ? s.errorMessage : s.successMessage,
+              messageType === "error"
+                ? s.errorMessage
+                : s.successMessage,
             ]}
           >
             <Ionicons
@@ -388,7 +378,9 @@ export default function SharedProfileScreen({
               }
               size={18}
               color={
-                messageType === "error" ? palette.danger : palette.success
+                messageType === "error"
+                  ? palette.danger
+                  : palette.success
               }
             />
 
@@ -408,7 +400,7 @@ export default function SharedProfileScreen({
           </View>
         ) : null}
 
-        {/* PROFILE CARD */}
+        {/* Profile card */}
 
         <View style={s.profileCard}>
           <TouchableOpacity
@@ -418,7 +410,10 @@ export default function SharedProfileScreen({
             style={s.avatarWrap}
           >
             {currentPhoto ? (
-              <Image source={{ uri: currentPhoto }} style={s.avatar} />
+              <Image
+                source={{ uri: currentPhoto }}
+                style={s.avatar}
+              />
             ) : (
               <View style={[s.avatar, s.avatarFallback]}>
                 <Text style={s.avatarText}>
@@ -429,9 +424,16 @@ export default function SharedProfileScreen({
 
             <View style={s.camera}>
               {photoUploading ? (
-                <ActivityIndicator size="small" color="#FFFFFF" />
+                <ActivityIndicator
+                  size="small"
+                  color="#FFFFFF"
+                />
               ) : (
-                <Ionicons name="camera" size={14} color="#FFFFFF" />
+                <Ionicons
+                  name="camera"
+                  size={14}
+                  color="#FFFFFF"
+                />
               )}
             </View>
           </TouchableOpacity>
@@ -445,19 +447,21 @@ export default function SharedProfileScreen({
 
             <Text style={s.member}>{roleLabel}</Text>
 
-            <Text style={s.photoHint}>Tap your photo to change it</Text>
+            <Text style={s.photoHint}>
+              Tap your photo to change it
+            </Text>
           </View>
         </View>
 
-        {/* EDIT PROFILE */}
+        {/* Edit profile / Personal information */}
 
         {editing ? (
           <>
-            <Text style={s.section}>EDIT PROFILE</Text>
+            <Text style={s.section}>Edit Profile</Text>
 
             <View style={s.group}>
               <View style={s.field}>
-                <Text style={s.fieldLabel}>FULL NAME</Text>
+                <Text style={s.fieldLabel}>Full Name</Text>
 
                 <TextInput
                   style={s.input}
@@ -470,7 +474,7 @@ export default function SharedProfileScreen({
               </View>
 
               <View style={s.field}>
-                <Text style={s.fieldLabel}>PHONE NUMBER</Text>
+                <Text style={s.fieldLabel}>Phone Number</Text>
 
                 <TextInput
                   style={s.input}
@@ -491,16 +495,16 @@ export default function SharedProfileScreen({
                 {saving ? (
                   <ActivityIndicator color="#FFFFFF" />
                 ) : (
-                  <Text style={s.saveButtonText}>SAVE CHANGES</Text>
+                  <Text style={s.saveButtonText}>
+                    Save changes
+                  </Text>
                 )}
               </TouchableOpacity>
             </View>
           </>
         ) : (
           <>
-            {/* PERSONAL INFORMATION */}
-
-            <Text style={s.section}>PERSONAL INFORMATION</Text>
+            <Text style={s.section}>Personal Information</Text>
 
             <View style={s.group}>
               <InfoRow
@@ -522,66 +526,26 @@ export default function SharedProfileScreen({
           </>
         )}
 
-        {/* ROLE-SPECIFIC LINKS */}
+        {/* Preferences */}
 
-        <Text style={s.section}>
-          {roleLabel === "VIGIL CLIENT"
-            ? "MY ACCOUNT"
-            : roleLabel === "VIGIL ADMINISTRATOR"
-            ? "ADMINISTRATION"
-            : "MY WORK"}
-        </Text>
-
-        <View style={s.group}>
-          {links.map((link, index) => (
-            <React.Fragment key={link.title}>
-              <TouchableOpacity
-                style={s.infoRow}
-                activeOpacity={0.75}
-                onPress={() => router.push(link.route as never)}
-              >
-                <View style={s.preferenceIcon}>
-                  <Ionicons
-                    name={link.icon}
-                    size={18}
-                    color={palette.brand}
-                  />
-                </View>
-
-                <View style={{ flex: 1 }}>
-                  <Text style={s.rowTitle}>{link.title}</Text>
-
-                  <Text style={s.rowSub}>{link.subtitle}</Text>
-                </View>
-
-                <Ionicons
-                  name="chevron-forward"
-                  size={17}
-                  color={colors.muted}
-                />
-              </TouchableOpacity>
-
-              {index < links.length - 1 ? <Divider colors={colors} /> : null}
-            </React.Fragment>
-          ))}
-        </View>
-
-        {/* PREFERENCES */}
-
-        <Text style={s.section}>PREFERENCES</Text>
+        <Text style={s.section}>Preferences</Text>
 
         <View style={s.group}>
           <View style={s.preference}>
             <View style={s.preferenceIcon}>
               <Ionicons
-                name={mode === "dark" ? "moon-outline" : "sunny-outline"}
+                name={
+                  mode === "dark"
+                    ? "moon-outline"
+                    : "sunny-outline"
+                }
                 size={18}
                 color={palette.brand}
               />
             </View>
 
             <View style={{ flex: 1 }}>
-              <Text style={s.rowTitle}>Dark mode</Text>
+              <Text style={s.rowTitle}>Dark Mode</Text>
 
               <Text style={s.rowSub}>
                 {mode === "dark"
@@ -622,9 +586,13 @@ export default function SharedProfileScreen({
             </View>
 
             <View style={{ flex: 1 }}>
-              <Text style={s.rowTitle}>Privacy & security</Text>
+              <Text style={s.rowTitle}>
+                Privacy & Security
+              </Text>
 
-              <Text style={s.rowSub}>Account protection settings</Text>
+              <Text style={s.rowSub}>
+                Account protection settings
+              </Text>
             </View>
 
             <Ionicons
@@ -635,11 +603,13 @@ export default function SharedProfileScreen({
           </TouchableOpacity>
         </View>
 
-        {/* LOGOUT CONFIRMATION */}
+        {/* Logout confirmation */}
 
         {confirmLogout ? (
           <View style={s.confirmCard}>
-            <Text style={s.confirmTitle}>Log out of Vigil?</Text>
+            <Text style={s.confirmTitle}>
+              Log out of Vigil?
+            </Text>
 
             <Text style={s.confirmText}>
               You will need to sign in again to access your account.
@@ -651,7 +621,7 @@ export default function SharedProfileScreen({
                 onPress={() => setConfirmLogout(false)}
                 disabled={loggingOut}
               >
-                <Text style={s.cancelButtonText}>CANCEL</Text>
+                <Text style={s.cancelButtonText}>Cancel</Text>
               </TouchableOpacity>
 
               <TouchableOpacity
@@ -662,7 +632,9 @@ export default function SharedProfileScreen({
                 {loggingOut ? (
                   <ActivityIndicator color="#FFFFFF" />
                 ) : (
-                  <Text style={s.confirmButtonText}>LOG OUT</Text>
+                  <Text style={s.confirmButtonText}>
+                    Log out
+                  </Text>
                 )}
               </TouchableOpacity>
             </View>
@@ -683,17 +655,17 @@ export default function SharedProfileScreen({
           </TouchableOpacity>
         )}
 
-        {/* FOOTER */}
+        {/* Footer */}
 
-        <Text style={s.footer}>VIGIL · YOUR SAFETY, OUR PRIORITY</Text>
+        <Text style={s.footer}>
+          Protection when you need it most.
+        </Text>
       </ScrollView>
     </View>
   );
 }
 
-// =====================================================
-// REUSABLE ROW
-// =====================================================
+// Reusable information row
 
 function InfoRow({
   icon,
@@ -711,21 +683,22 @@ function InfoRow({
   return (
     <View style={s.infoRow}>
       <View style={s.preferenceIcon}>
-        <Ionicons name={icon} size={18} color={palette.brand} />
+        <Ionicons
+          name={icon}
+          size={18}
+          color={palette.brand}
+        />
       </View>
 
       <View style={{ flex: 1 }}>
         <Text style={s.rowTitle}>{title}</Text>
-
         <Text style={s.rowSub}>{value}</Text>
       </View>
     </View>
   );
 }
 
-// =====================================================
-// DIVIDER
-// =====================================================
+// Divider
 
 function Divider({ colors }: { colors: any }) {
   return (
@@ -738,9 +711,7 @@ function Divider({ colors }: { colors: any }) {
   );
 }
 
-// =====================================================
-// SHARED STYLES
-// =====================================================
+// Shared styles
 
 const styles = (c: any) =>
   StyleSheet.create({
@@ -757,30 +728,22 @@ const styles = (c: any) =>
     },
 
     content: {
-      paddingHorizontal: 20,
-      paddingBottom: 35,
+      paddingHorizontal: 18,
+      paddingTop: 19,
+      paddingBottom: 28,
     },
 
     titleRow: {
       flexDirection: "row",
       alignItems: "center",
       justifyContent: "space-between",
-      marginTop: 20,
-      marginBottom: 18,
-    },
-
-    eyebrow: {
-      color: palette.brand,
-      fontFamily: fonts.bold,
-      fontSize: 9,
-      letterSpacing: 1.4,
+      marginBottom: 20,
     },
 
     title: {
       color: c.text,
       fontFamily: fonts.bold,
-      fontSize: 23,
-      marginTop: 3,
+      fontSize: 25,
     },
 
     editButton: {
@@ -790,14 +753,14 @@ const styles = (c: any) =>
       borderWidth: 1,
       borderColor: c.border,
       borderRadius: 10,
-      paddingHorizontal: 12,
-      paddingVertical: 9,
+      paddingHorizontal: 11,
+      paddingVertical: 8,
     },
 
     editText: {
       color: palette.brand,
       fontFamily: fonts.bold,
-      fontSize: 10,
+      fontSize: 9,
     },
 
     message: {
@@ -823,20 +786,20 @@ const styles = (c: any) =>
     messageText: {
       flex: 1,
       fontFamily: fonts.medium,
-      fontSize: 11,
-      lineHeight: 17,
+      fontSize: 10,
+      lineHeight: 16,
     },
 
     profileCard: {
       flexDirection: "row",
       alignItems: "center",
-      gap: 15,
+      gap: 13,
       backgroundColor: c.surface,
       borderColor: c.border,
       borderWidth: 1,
-      borderRadius: 18,
-      padding: 16,
-      marginBottom: 23,
+      borderRadius: 16,
+      padding: 14,
+      marginBottom: 21,
     },
 
     avatarWrap: {
@@ -844,9 +807,9 @@ const styles = (c: any) =>
     },
 
     avatar: {
-      width: 68,
-      height: 68,
-      borderRadius: 23,
+      width: 66,
+      height: 66,
+      borderRadius: 21,
       backgroundColor: c.surfaceElevated,
     },
 
@@ -859,7 +822,7 @@ const styles = (c: any) =>
     avatarText: {
       color: "#FFFFFF",
       fontFamily: fonts.bold,
-      fontSize: 26,
+      fontSize: 25,
     },
 
     camera: {
@@ -879,7 +842,7 @@ const styles = (c: any) =>
     name: {
       color: c.text,
       fontFamily: fonts.bold,
-      fontSize: 15,
+      fontSize: 14,
     },
 
     email: {
@@ -892,15 +855,14 @@ const styles = (c: any) =>
     member: {
       color: palette.brand,
       fontFamily: fonts.bold,
-      fontSize: 8,
-      letterSpacing: 1,
-      marginTop: 7,
+      fontSize: 9,
+      marginTop: 6,
     },
 
     photoHint: {
       color: c.muted,
       fontFamily: fonts.regular,
-      fontSize: 8,
+      fontSize: 9,
       marginTop: 4,
     },
 
@@ -908,9 +870,9 @@ const styles = (c: any) =>
       color: c.muted,
       fontFamily: fonts.bold,
       fontSize: 9,
-      letterSpacing: 1.3,
-      marginBottom: 9,
-      marginTop: 5,
+      letterSpacing: 0.4,
+      marginBottom: 10,
+      marginTop: 2,
     },
 
     group: {
@@ -926,16 +888,16 @@ const styles = (c: any) =>
       flexDirection: "row",
       alignItems: "center",
       gap: 11,
-      paddingVertical: 14,
-      minHeight: 62,
+      paddingVertical: 13,
+      minHeight: 60,
     },
 
     preference: {
       flexDirection: "row",
       alignItems: "center",
       gap: 11,
-      paddingVertical: 13,
-      minHeight: 62,
+      paddingVertical: 12,
+      minHeight: 60,
     },
 
     preferenceIcon: {
@@ -968,13 +930,12 @@ const styles = (c: any) =>
     fieldLabel: {
       color: c.muted,
       fontFamily: fonts.bold,
-      fontSize: 8,
-      letterSpacing: 0.8,
+      fontSize: 9,
       marginBottom: 7,
     },
 
     input: {
-      minHeight: 46,
+      minHeight: 45,
       borderRadius: 11,
       borderWidth: 1,
       borderColor: c.border,
@@ -986,29 +947,28 @@ const styles = (c: any) =>
     },
 
     saveButton: {
-      minHeight: 47,
+      minHeight: 45,
       backgroundColor: palette.brand,
-      borderRadius: 12,
+      borderRadius: 11,
       alignItems: "center",
       justifyContent: "center",
-      marginTop: 17,
-      marginBottom: 15,
+      marginTop: 16,
+      marginBottom: 14,
     },
 
     saveButtonText: {
       color: "#FFFFFF",
       fontFamily: fonts.bold,
       fontSize: 10,
-      letterSpacing: 0.8,
     },
 
     confirmCard: {
       backgroundColor: c.surface,
       borderWidth: 1,
       borderColor: c.border,
-      borderRadius: 15,
-      padding: 15,
-      marginTop: 4,
+      borderRadius: 16,
+      padding: 14,
+      marginTop: 2,
     },
 
     confirmTitle: {
@@ -1066,11 +1026,11 @@ const styles = (c: any) =>
       alignItems: "center",
       justifyContent: "center",
       gap: 8,
-      padding: 15,
+      padding: 14,
       borderRadius: 12,
       borderWidth: 1,
       borderColor: "rgba(217,74,85,0.3)",
-      marginTop: 2,
+      marginTop: 1,
     },
 
     logoutText: {
@@ -1082,9 +1042,8 @@ const styles = (c: any) =>
     footer: {
       color: c.muted,
       fontFamily: fonts.medium,
-      fontSize: 8,
+      fontSize: 9,
       textAlign: "center",
-      letterSpacing: 0.8,
       marginTop: 25,
     },
   });

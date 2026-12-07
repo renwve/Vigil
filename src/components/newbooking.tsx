@@ -1,3 +1,4 @@
+
 import React, { useMemo, useState } from "react";
 import {
   ActivityIndicator,
@@ -136,6 +137,8 @@ type DropdownProps = {
   onChange: (value: string) => void;
   placeholder?: string;
   colors: ReturnType<typeof useTheme>["colors"];
+  searchable?: boolean;
+  searchPlaceholder?: string;
 };
 
 function Dropdown({
@@ -145,16 +148,40 @@ function Dropdown({
   onChange,
   placeholder,
   colors,
+  searchable = false,
+  searchPlaceholder = "Search options...",
 }: DropdownProps) {
   const [visible, setVisible] = useState(false);
+  const [search, setSearch] = useState("");
   const s = styles(colors);
+
+  const filteredOptions = useMemo(() => {
+    const query = search.trim().toLowerCase();
+
+    if (!query) return options;
+
+    return options.filter((option) =>
+      option.toLowerCase().includes(query)
+    );
+  }, [options, search]);
+
+  const openModal = () => {
+    setSearch("");
+    setVisible(true);
+  };
+
+  const closeModal = () => {
+    setVisible(false);
+    setSearch("");
+  };
 
   return (
     <>
       <Text style={s.label}>{label}</Text>
+
       <TouchableOpacity
         style={s.dropdown}
-        onPress={() => setVisible(true)}
+        onPress={openModal}
         activeOpacity={0.8}
       >
         <Text style={[s.dropdownText, !value && { color: colors.muted }]}>
@@ -167,38 +194,83 @@ function Dropdown({
         visible={visible}
         transparent
         animationType="slide"
-        onRequestClose={() => setVisible(false)}
+        onRequestClose={closeModal}
       >
         <View style={s.modalOverlay}>
           <View style={s.modalContent}>
             <View style={s.modalHeader}>
               <Text style={s.modalTitle}>{label}</Text>
-              <TouchableOpacity onPress={() => setVisible(false)}>
-                <Text style={s.modalClose}>CLOSE</Text>
+
+              <TouchableOpacity onPress={closeModal} hitSlop={10}>
+                <Text style={s.modalClose}>Close</Text>
               </TouchableOpacity>
             </View>
 
-            <ScrollView showsVerticalScrollIndicator={false}>
-              {options.map((option) => (
-                <TouchableOpacity
-                  key={option}
-                  style={[s.option, value === option && s.selectedOption]}
-                  onPress={() => {
-                    onChange(option);
-                    setVisible(false);
-                  }}
-                >
-                  <Text
-                    style={[
-                      s.optionText,
-                      value === option && { color: palette.brand },
-                    ]}
+            {searchable && (
+              <View style={s.searchContainer}>
+                <Text style={s.searchIcon}>⌕</Text>
+                <TextInput
+                  style={s.searchInput}
+                  value={search}
+                  onChangeText={setSearch}
+                  placeholder={searchPlaceholder}
+                  placeholderTextColor={colors.muted}
+                  autoCorrect={false}
+                  autoCapitalize="none"
+                  returnKeyType="search"
+                />
+                {!!search && (
+                  <TouchableOpacity
+                    onPress={() => setSearch("")}
+                    hitSlop={10}
                   >
-                    {option}
+                    <Text style={s.clearSearch}>×</Text>
+                  </TouchableOpacity>
+                )}
+              </View>
+            )}
+
+            <ScrollView
+              keyboardShouldPersistTaps="handled"
+              showsVerticalScrollIndicator={false}
+              contentContainerStyle={s.optionsList}
+            >
+              {filteredOptions.length > 0 ? (
+                filteredOptions.map((option) => (
+                  <TouchableOpacity
+                    key={option}
+                    style={[
+                      s.option,
+                      value === option && s.selectedOption,
+                    ]}
+                    onPress={() => {
+                      onChange(option);
+                      closeModal();
+                    }}
+                    activeOpacity={0.75}
+                  >
+                    <Text
+                      style={[
+                        s.optionText,
+                        value === option && s.optionTextSelected,
+                      ]}
+                    >
+                      {option}
+                    </Text>
+
+                    {value === option && (
+                      <Text style={s.checkmark}>✓</Text>
+                    )}
+                  </TouchableOpacity>
+                ))
+              ) : (
+                <View style={s.noResults}>
+                  <Text style={s.noResultsTitle}>No results found</Text>
+                  <Text style={s.noResultsText}>
+                    Try another search term.
                   </Text>
-                  {value === option && <Text style={s.checkmark}>✓</Text>}
-                </TouchableOpacity>
-              ))}
+                </View>
+              )}
             </ScrollView>
           </View>
         </View>
@@ -227,18 +299,29 @@ function YesNoToggle({
   return (
     <View style={s.toggleContainer}>
       <Text style={s.label}>{label}</Text>
-      {!!description && <Text style={s.helperText}>{description}</Text>}
+
+      {!!description && (
+        <Text style={s.helperText}>{description}</Text>
+      )}
+
       <View style={s.toggleRow}>
         {[true, false].map((option) => (
           <TouchableOpacity
             key={String(option)}
-            style={[s.toggleButton, value === option && s.toggleActive]}
+            style={[
+              s.toggleButton,
+              value === option && s.toggleActive,
+            ]}
             onPress={() => onChange(option)}
+            activeOpacity={0.8}
           >
             <Text
-              style={[s.toggleText, value === option && s.toggleTextActive]}
+              style={[
+                s.toggleText,
+                value === option && s.toggleTextActive,
+              ]}
             >
-              {option ? "YES" : "NO"}
+              {option ? "Yes" : "No"}
             </Text>
           </TouchableOpacity>
         ))}
@@ -368,7 +451,10 @@ export default function NewBookingForm({ onCancel, onSuccess }: Props) {
     }
 
     if (!address.trim()) {
-      return Alert.alert("Missing location", "Please enter the service address.");
+      return Alert.alert(
+        "Missing location",
+        "Please enter the service address."
+      );
     }
 
     if (!eventType) {
@@ -497,16 +583,15 @@ export default function NewBookingForm({ onCancel, onSuccess }: Props) {
         colors={[colors.surfaceElevated, colors.background]}
         style={s.header}
       >
-        <View>
-          <Text style={s.logo}>VIGIL</Text>
-          <Text style={s.subtitle}>SECURITY SERVICES</Text>
-        </View>
+        <Text style={[s.logo, { color: colors.text }]}>VIGIL</Text>
+
         <TouchableOpacity
           style={s.cancelHeader}
           onPress={onCancel}
           disabled={saving}
+          activeOpacity={0.75}
         >
-          <Text style={s.cancelText}>CANCEL</Text>
+          <Text style={s.cancelText}>Cancel</Text>
         </TouchableOpacity>
       </LinearGradient>
 
@@ -515,8 +600,8 @@ export default function NewBookingForm({ onCancel, onSuccess }: Props) {
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
-        <Text style={s.eyebrow}>NEW REQUEST</Text>
-        <Text style={s.title}>Book a service.</Text>
+        <Text style={s.title}>Book a Service</Text>
+
         <Text style={s.description}>
           Tell us what you need. Select your event and service to see the
           relevant booking questions.
@@ -525,10 +610,10 @@ export default function NewBookingForm({ onCancel, onSuccess }: Props) {
         <BookingCalendar value={date} onChange={setDate} />
 
         <View style={s.form}>
-          <Text style={s.sectionHeading}>01 / SERVICE SELECTION</Text>
+          <Text style={s.sectionHeading}>01 / Service Selection</Text>
 
           <Dropdown
-            label="WHAT DO YOU NEED SECURITY FOR?"
+            label="What do you need security for?"
             value={eventType}
             options={EVENT_OPTIONS}
             onChange={(v) => {
@@ -536,56 +621,60 @@ export default function NewBookingForm({ onCancel, onSuccess }: Props) {
               setVipRequired(false);
               setAlcoholServed(false);
             }}
-            placeholder="Choose an event or situation"
+            placeholder="Search for your event or situation"
+            searchPlaceholder="Search for your event or situation..."
+            searchable
             colors={colors}
           />
 
           <Dropdown
-            label="TYPE OF SECURITY SERVICE"
+            label="Choose a security service"
             value={serviceType}
             options={SERVICE_OPTIONS}
             onChange={setServiceType}
-            placeholder="Choose a security service"
+            placeholder="Search for a security service"
+            searchPlaceholder="Search for a security service..."
+            searchable
             colors={colors}
           />
 
-          <Text style={s.sectionHeading}>02 / SCHEDULE AND LOCATION</Text>
+          <Text style={s.sectionHeading}>02 / Schedule and Location</Text>
 
-          <Text style={s.label}>SERVICE DATE</Text>
+          <Text style={s.label}>Service Date</Text>
           <Text style={s.readOnlyDate}>{date}</Text>
 
-          {field("START TIME (24-HOUR)", startTime, setStartTime, "09:00")}
-          {field("END TIME (24-HOUR)", endTime, setEndTime, "17:00")}
+          {field("Start Time (24-hour)", startTime, setStartTime, "09:00")}
+          {field("End Time (24-hour)", endTime, setEndTime, "17:00")}
 
-          {field("NUMBER OF GUARDS", guards, setGuards, "1", {
+          {field("Number of Guards", guards, setGuards, "1", {
             keyboardType: "number-pad",
           })}
 
           {field(
-            "PRIMARY SERVICE ADDRESS",
+            "Primary Service Address",
             address,
             setAddress,
             "Enter the full service address",
             { autoCapitalize: "words" }
           )}
 
-          <Text style={s.sectionHeading}>03 / GUARD PREFERENCES</Text>
+          <Text style={s.sectionHeading}>03 / Guard Preferences</Text>
 
           <YesNoToggle
-            label="DO YOU REQUIRE UNIFORMED GUARDS?"
+            label="Do you require uniformed guards?"
             value={uniformRequired}
             onChange={setUniformRequired}
             colors={colors}
             description="Choose whether assigned guards should wear a uniform or professional non-uniform attire."
           />
 
-          <Text style={s.label}>UNIFORM PREFERENCE</Text>
+          <Text style={s.label}>Uniform Preference</Text>
           <Text style={s.preferenceValue}>
             {uniformRequired ? "Uniformed guards" : "Non-uniformed guards"}
           </Text>
 
           <YesNoToggle
-            label="DO YOU ALSO REQUIRE PRIVATE INVESTIGATION?"
+            label="Do you also require private investigation?"
             value={privateInvestigation}
             onChange={setPrivateInvestigation}
             colors={colors}
@@ -595,10 +684,11 @@ export default function NewBookingForm({ onCancel, onSuccess }: Props) {
           {privateInvestigation && (
             <View style={s.conditionalBox}>
               <Text style={s.conditionalTitle}>
-                PRIVATE INVESTIGATION DETAILS
+                Private Investigation Details
               </Text>
+
               {field(
-                "WHAT NEEDS TO BE INVESTIGATED?",
+                "What needs to be investigated?",
                 investigationDetails,
                 setInvestigationDetails,
                 "Describe the investigation, relevant individuals, incidents, or concerns.",
@@ -610,10 +700,11 @@ export default function NewBookingForm({ onCancel, onSuccess }: Props) {
           {isMoving && (
             <>
               <Text style={s.sectionHeading}>
-                04 / MOVING SECURITY DETAILS
+                04 / Moving Security Details
               </Text>
+
               <View style={s.infoNote}>
-                <Text style={s.infoNoteTitle}>MOVING-DAY PROTECTION</Text>
+                <Text style={s.infoNoteTitle}>Moving-Day Protection</Text>
                 <Text style={s.helperText}>
                   Help us understand your move so guards can help protect your
                   belongings, monitor access, and discourage theft.
@@ -621,7 +712,7 @@ export default function NewBookingForm({ onCancel, onSuccess }: Props) {
               </View>
 
               {field(
-                "CURRENT / PICKUP ADDRESS",
+                "Current / Pickup Address",
                 movingFrom,
                 setMovingFrom,
                 "Where are you moving from?",
@@ -629,7 +720,7 @@ export default function NewBookingForm({ onCancel, onSuccess }: Props) {
               )}
 
               {field(
-                "NEW / DESTINATION ADDRESS",
+                "New / Destination Address",
                 movingTo,
                 setMovingTo,
                 "Where are you moving to?",
@@ -637,14 +728,14 @@ export default function NewBookingForm({ onCancel, onSuccess }: Props) {
               )}
 
               {field(
-                "MOVING DATE OR TIME DETAILS",
+                "Moving Date or Time Details",
                 movingDate,
                 setMovingDate,
                 "e.g. Movers arrive at 8 AM; truck leaves at noon"
               )}
 
               <Dropdown
-                label="BUILDING ACCESS / MOVING ARRANGEMENTS"
+                label="Building Access / Moving Arrangements"
                 value={movingAccess}
                 options={[
                   "Apartment with elevator",
@@ -662,7 +753,7 @@ export default function NewBookingForm({ onCancel, onSuccess }: Props) {
               />
 
               {field(
-                "ITEMS OR BELONGINGS TO PROTECT",
+                "Items or Belongings to Protect",
                 itemsToProtect,
                 setItemsToProtect,
                 "e.g. Electronics, furniture, valuables, boxes, artwork...",
@@ -673,10 +764,10 @@ export default function NewBookingForm({ onCancel, onSuccess }: Props) {
 
           {isEvent && (
             <>
-              <Text style={s.sectionHeading}>05 / VIP PROTECTION</Text>
+              <Text style={s.sectionHeading}>05 / VIP Protection</Text>
 
               <YesNoToggle
-                label="WILL THERE BE VIP GUESTS?"
+                label="Will there be VIP guests?"
                 value={vipRequired}
                 onChange={setVipRequired}
                 colors={colors}
@@ -685,10 +776,10 @@ export default function NewBookingForm({ onCancel, onSuccess }: Props) {
 
               {vipRequired && (
                 <View style={s.conditionalBox}>
-                  <Text style={s.conditionalTitle}>VIP INFORMATION</Text>
+                  <Text style={s.conditionalTitle}>VIP Information</Text>
 
                   {field(
-                    "VIP NAMES / IDENTIFYING INFORMATION",
+                    "VIP Names / Identifying Information",
                     vipNames,
                     setVipNames,
                     "Enter names, group names, or identifying details.",
@@ -696,7 +787,7 @@ export default function NewBookingForm({ onCancel, onSuccess }: Props) {
                   )}
 
                   {field(
-                    "VIP PROTECTION REQUIREMENTS",
+                    "VIP Protection Requirements",
                     vipDetails,
                     setVipDetails,
                     "e.g. Dedicated escort, private entrance, restricted access, arrival coordination...",
@@ -709,12 +800,10 @@ export default function NewBookingForm({ onCancel, onSuccess }: Props) {
 
           {showGuests && (
             <>
-              <Text style={s.sectionHeading}>
-                06 / EVENT INFORMATION
-              </Text>
+              <Text style={s.sectionHeading}>06 / Event Information</Text>
 
               {field(
-                "EXPECTED NUMBER OF ATTENDEES",
+                "Expected Number of Attendees",
                 expectedGuests,
                 setExpectedGuests,
                 "e.g. 150",
@@ -722,14 +811,14 @@ export default function NewBookingForm({ onCancel, onSuccess }: Props) {
               )}
 
               {field(
-                "AGE RESTRICTIONS",
+                "Age Restrictions",
                 ageRestrictions,
                 setAgeRestrictions,
                 "e.g. 18+, 19+, all ages, family event"
               )}
 
               {field(
-                "ACCESS AND ENTRY REQUIREMENTS",
+                "Access and Entry Requirements",
                 accessRequirements,
                 setAccessRequirements,
                 "e.g. Guest list, ticket checks, restricted areas, wristbands...",
@@ -741,11 +830,11 @@ export default function NewBookingForm({ onCancel, onSuccess }: Props) {
           {showAlcohol && (
             <>
               <Text style={s.sectionHeading}>
-                07 / ALCOHOL-RELATED SECURITY
+                07 / Alcohol-Related Security
               </Text>
 
               <YesNoToggle
-                label="WILL ALCOHOL BE SERVED AT THE EVENT?"
+                label="Will alcohol be served at the event?"
                 value={alcoholServed}
                 onChange={setAlcoholServed}
                 colors={colors}
@@ -755,11 +844,11 @@ export default function NewBookingForm({ onCancel, onSuccess }: Props) {
               {alcoholServed && (
                 <View style={s.conditionalBox}>
                   <Text style={s.conditionalTitle}>
-                    ALCOHOL-RELATED REQUIREMENTS
+                    Alcohol-Related Requirements
                   </Text>
 
                   <Dropdown
-                    label="PREFERRED QUALIFICATION"
+                    label="Preferred Qualification"
                     value={alcoholCredential}
                     options={[
                       "ProServe",
@@ -774,7 +863,7 @@ export default function NewBookingForm({ onCancel, onSuccess }: Props) {
                   />
 
                   {field(
-                    "ADDITIONAL ALCOHOL-RELATED REQUIREMENTS",
+                    "Additional Alcohol-Related Requirements",
                     alcoholRequirements,
                     setAlcoholRequirements,
                     "e.g. Monitoring intoxicated guests, preventing underage access, identifying disruptive behaviour, coordinating with venue staff...",
@@ -791,17 +880,18 @@ export default function NewBookingForm({ onCancel, onSuccess }: Props) {
             </>
           )}
 
-          <Text style={s.sectionHeading}>08 / ADDITIONAL INFORMATION</Text>
+          <Text style={s.sectionHeading}>08 / Additional Information</Text>
 
           {field(
-            "GENERAL SERVICE DETAILS",
+            "General Service Details",
             details,
             setDetails,
             "Any additional information about your security request?",
             { multiline: true, textAlignVertical: "top" }
           )}
 
-          <Text style={s.label}>SPECIAL INSTRUCTIONS (OPTIONAL)</Text>
+          <Text style={s.label}>Special Instructions (Optional)</Text>
+
           <TextInput
             style={[s.input, s.instructionsInput]}
             placeholder="Provide any additional instructions for your booking..."
@@ -813,19 +903,22 @@ export default function NewBookingForm({ onCancel, onSuccess }: Props) {
             textAlignVertical="top"
             editable={!saving}
           />
+
           <Text style={s.characterCount}>
             {instructions.length}/2000 characters
           </Text>
 
           <View style={s.pendingNote}>
             <Text style={s.pendingIcon}>◷</Text>
+
             <View style={{ flex: 1 }}>
-              <Text style={s.pendingTitle}>Your request will be posted</Text>
+              <Text style={s.pendingTitle}>Your Request Will Be Posted</Text>
 
               <Text style={s.pendingBody}>
                 A limited version of your request will appear on the Vigil
-                community feed. Your private booking information stays protected
-                until an authorized administrator requests more information.
+                community feed. Your private booking information stays
+                protected until an authorized administrator requests more
+                information.
               </Text>
             </View>
           </View>
@@ -842,21 +935,13 @@ export default function NewBookingForm({ onCancel, onSuccess }: Props) {
               {saving ? (
                 <ActivityIndicator color="#fff" />
               ) : (
-                <Text style={s.submitText}>SUBMIT BOOKING REQUEST</Text>
+                <Text style={s.submitText}>Submit Booking Request</Text>
               )}
             </LinearGradient>
           </TouchableOpacity>
-
-          <TouchableOpacity
-            onPress={onCancel}
-            disabled={saving}
-            style={s.cancelBottom}
-          >
-            <Text style={s.cancelText}>CANCEL AND GO BACK</Text>
-          </TouchableOpacity>
         </View>
 
-        <Text style={s.footer}>VIGIL · YOUR SAFETY, OUR PRIORITY</Text>
+        <Text style={s.footer}>Protection when you need it most.</Text>
       </ScrollView>
     </KeyboardAvoidingView>
   );
@@ -864,101 +949,111 @@ export default function NewBookingForm({ onCancel, onSuccess }: Props) {
 
 const styles = (c: ReturnType<typeof useTheme>["colors"]) =>
   StyleSheet.create({
-    container: { flex: 1, backgroundColor: c.background },
+    container: {
+      flex: 1,
+      backgroundColor: c.background,
+    },
+
     header: {
-      paddingTop: 54,
-      paddingBottom: 19,
+      paddingTop: 47,
+      paddingBottom: 11,
       paddingHorizontal: 22,
       flexDirection: "row",
-      alignItems: "center",
       justifyContent: "space-between",
+      alignItems: "center",
       borderBottomWidth: 1,
       borderBottomColor: c.border,
     },
+
     logo: {
-      color: c.text,
-      fontFamily: fonts.logo,
-      fontSize: 35,
+      fontFamily: "sidewalk",
+      fontSize: 25,
       letterSpacing: 2,
     },
-    subtitle: {
-      color: c.muted,
-      fontFamily: fonts.medium,
-      fontSize: 8,
-      letterSpacing: 2,
-      marginTop: -2,
-    },
+
     cancelHeader: {
       borderWidth: 1,
       borderColor: c.border,
       borderRadius: 10,
-      paddingVertical: 9,
-      paddingHorizontal: 12,
+      paddingVertical: 8,
+      paddingHorizontal: 13,
     },
+
     cancelText: {
       color: c.muted,
-      fontFamily: fonts.bold,
-      fontSize: 10,
-      letterSpacing: 0.8,
+      fontFamily: fonts.semibold,
+      fontSize: 11,
     },
-    content: { padding: 20, paddingBottom: 35 },
-    eyebrow: {
-      color: palette.brand,
-      fontFamily: fonts.bold,
-      fontSize: 10,
-      letterSpacing: 1.5,
+
+    content: {
+      paddingHorizontal: 18,
+      paddingTop: 19,
+      paddingBottom: 35,
     },
+
     title: {
       color: c.text,
       fontFamily: fonts.bold,
-      fontSize: 28,
-      marginTop: 5,
+      fontSize: 25,
     },
+
     description: {
       color: c.muted,
       fontFamily: fonts.regular,
-      fontSize: 12,
-      lineHeight: 19,
-      marginTop: 6,
-      marginBottom: 18,
+      fontSize: 11,
+      lineHeight: 17,
+      marginTop: 5,
+      marginBottom: 33,
     },
+
     form: {
       backgroundColor: c.surface,
       borderWidth: 1,
       borderColor: c.border,
-      borderRadius: 18,
-      padding: 17,
+      borderRadius: 16,
+      padding: 14,
     },
+
     sectionHeading: {
       color: palette.brand,
       fontFamily: fonts.bold,
       fontSize: 10,
-      letterSpacing: 1.1,
-      marginTop: 23,
-      marginBottom: 5,
+      letterSpacing: 0.4,
+      marginTop: 21,
+      marginBottom: 7,
     },
+
     label: {
       color: c.muted,
-      fontFamily: fonts.bold,
-      fontSize: 9,
-      letterSpacing: 1,
+      fontFamily: fonts.semibold,
+      fontSize: 10,
       marginBottom: 7,
       marginTop: 13,
     },
+
     input: {
       backgroundColor: c.input,
       borderWidth: 1,
       borderColor: c.border,
       borderRadius: 11,
-      minHeight: 47,
+      minHeight: 46,
       paddingHorizontal: 13,
       paddingVertical: 11,
       color: c.text,
       fontFamily: fonts.regular,
       fontSize: 12,
     },
-    multiline: { minHeight: 86, paddingTop: 12 },
-    instructionsInput: { minHeight: 145, paddingTop: 13 },
+
+    multiline: {
+      minHeight: 86,
+      paddingTop: 12,
+    },
+
+    instructionsInput: {
+      minHeight: 130,
+      paddingTop: 13,
+    },
+
     characterCount: {
       color: c.muted,
       fontFamily: fonts.regular,
@@ -966,8 +1061,9 @@ const styles = (c: ReturnType<typeof useTheme>["colors"]) =>
       textAlign: "right",
       marginTop: 5,
     },
+
     dropdown: {
-      minHeight: 49,
+      minHeight: 47,
       backgroundColor: c.input,
       borderWidth: 1,
       borderColor: c.border,
@@ -977,82 +1073,159 @@ const styles = (c: ReturnType<typeof useTheme>["colors"]) =>
       alignItems: "center",
       justifyContent: "space-between",
     },
+
     dropdownText: {
       color: c.text,
       fontFamily: fonts.regular,
       fontSize: 12,
       flex: 1,
     },
+
     dropdownArrow: {
       color: palette.brand,
       fontSize: 20,
       marginLeft: 10,
     },
+
     modalOverlay: {
       flex: 1,
       justifyContent: "flex-end",
-      backgroundColor: "rgba(0,0,0,0.65)",
+      backgroundColor: "rgba(0,0,0,0.6)",
     },
+
     modalContent: {
       backgroundColor: c.surface,
       borderTopLeftRadius: 22,
       borderTopRightRadius: 22,
-      paddingHorizontal: 20,
+      paddingHorizontal: 18,
       paddingTop: 22,
-      paddingBottom: 35,
-      maxHeight: "75%",
+      paddingBottom: 28,
+      maxHeight: "82%",
+      minHeight: "45%",
     },
+
     modalHeader: {
       flexDirection: "row",
       justifyContent: "space-between",
       alignItems: "center",
-      marginBottom: 16,
+      marginBottom: 15,
     },
+
     modalTitle: {
       color: c.text,
       fontFamily: fonts.bold,
-      fontSize: 14,
+      fontSize: 15,
       flex: 1,
+      marginRight: 12,
     },
+
     modalClose: {
       color: palette.brand,
-      fontFamily: fonts.bold,
-      fontSize: 10,
+      fontFamily: fonts.semibold,
+      fontSize: 11,
     },
+
+    searchContainer: {
+      minHeight: 47,
+      flexDirection: "row",
+      alignItems: "center",
+      backgroundColor: c.input,
+      borderWidth: 1,
+      borderColor: c.border,
+      borderRadius: 11,
+      paddingHorizontal: 12,
+      marginBottom: 12,
+    },
+
+    searchIcon: {
+      color: c.muted,
+      fontSize: 23,
+      marginRight: 9,
+    },
+
+    searchInput: {
+      flex: 1,
+      color: c.text,
+      fontFamily: fonts.regular,
+      fontSize: 12,
+      paddingVertical: 10,
+    },
+
+    clearSearch: {
+      color: c.muted,
+      fontSize: 22,
+      paddingHorizontal: 4,
+    },
+
+    optionsList: {
+      paddingBottom: 10,
+    },
+
     option: {
-      minHeight: 48,
+      minHeight: 47,
       borderBottomWidth: 1,
       borderBottomColor: c.border,
       flexDirection: "row",
       alignItems: "center",
       justifyContent: "space-between",
       paddingVertical: 10,
-      paddingHorizontal: 5,
+      paddingHorizontal: 8,
     },
+
     selectedOption: {
       backgroundColor: c.surfaceElevated,
-      borderRadius: 8,
+      borderRadius: 9,
     },
+
     optionText: {
       color: c.text,
       fontFamily: fonts.regular,
       fontSize: 12,
       flex: 1,
     },
+
+    optionTextSelected: {
+      color: palette.brand,
+      fontFamily: fonts.semibold,
+    },
+
     checkmark: {
       color: palette.brand,
       fontFamily: fonts.bold,
       fontSize: 16,
       marginLeft: 10,
     },
-    toggleContainer: { marginTop: 5 },
+
+    noResults: {
+      alignItems: "center",
+      paddingVertical: 28,
+    },
+
+    noResultsTitle: {
+      color: c.text,
+      fontFamily: fonts.semibold,
+      fontSize: 13,
+    },
+
+    noResultsText: {
+      color: c.muted,
+      fontFamily: fonts.regular,
+      fontSize: 11,
+      marginTop: 5,
+    },
+
+    toggleContainer: {
+      marginTop: 5,
+    },
+
     toggleRow: {
       flexDirection: "row",
       gap: 10,
     },
+
     toggleButton: {
       flex: 1,
-      minHeight: 43,
+      minHeight: 42,
       borderRadius: 10,
       borderWidth: 1,
       borderColor: c.border,
@@ -1060,17 +1233,22 @@ const styles = (c: ReturnType<typeof useTheme>["colors"]) =>
       justifyContent: "center",
       backgroundColor: c.input,
     },
+
     toggleActive: {
       backgroundColor: palette.brand,
       borderColor: palette.brand,
     },
+
     toggleText: {
       color: c.muted,
-      fontFamily: fonts.bold,
-      fontSize: 10,
-      letterSpacing: 1,
+      fontFamily: fonts.semibold,
+      fontSize: 11,
     },
-    toggleTextActive: { color: "#fff" },
+
+    toggleTextActive: {
+      color: "#fff",
+    },
+
     helperText: {
       color: c.muted,
       fontFamily: fonts.regular,
@@ -1078,12 +1256,14 @@ const styles = (c: ReturnType<typeof useTheme>["colors"]) =>
       lineHeight: 16,
       marginBottom: 9,
     },
+
     preferenceValue: {
       color: c.text,
       fontFamily: fonts.medium,
       fontSize: 11,
       marginTop: 2,
     },
+
     conditionalBox: {
       backgroundColor: c.surfaceElevated,
       borderRadius: 12,
@@ -1092,25 +1272,29 @@ const styles = (c: ReturnType<typeof useTheme>["colors"]) =>
       borderWidth: 1,
       borderColor: c.border,
     },
+
     conditionalTitle: {
       color: palette.brand,
       fontFamily: fonts.bold,
       fontSize: 10,
-      letterSpacing: 0.8,
+      letterSpacing: 0.4,
       marginBottom: 5,
     },
+
     infoNote: {
       backgroundColor: c.surfaceElevated,
       borderRadius: 12,
       padding: 13,
       marginTop: 10,
     },
+
     infoNoteTitle: {
       color: c.text,
       fontFamily: fonts.bold,
-      fontSize: 10,
+      fontSize: 11,
       marginBottom: 5,
     },
+
     readOnlyDate: {
       color: c.text,
       fontFamily: fonts.medium,
@@ -1121,6 +1305,7 @@ const styles = (c: ReturnType<typeof useTheme>["colors"]) =>
       borderWidth: 1,
       borderColor: c.border,
     },
+
     pendingNote: {
       flexDirection: "row",
       gap: 12,
@@ -1129,12 +1314,18 @@ const styles = (c: ReturnType<typeof useTheme>["colors"]) =>
       padding: 13,
       marginTop: 20,
     },
-    pendingIcon: { color: palette.warning, fontSize: 24 },
+
+    pendingIcon: {
+      color: palette.warning,
+      fontSize: 24,
+    },
+
     pendingTitle: {
       color: c.text,
       fontFamily: fonts.semibold,
       fontSize: 12,
     },
+
     pendingBody: {
       color: c.muted,
       fontFamily: fonts.regular,
@@ -1142,28 +1333,26 @@ const styles = (c: ReturnType<typeof useTheme>["colors"]) =>
       lineHeight: 16,
       marginTop: 3,
     },
+
     submit: {
-      minHeight: 51,
+      minHeight: 49,
       borderRadius: 12,
       alignItems: "center",
       justifyContent: "center",
       marginTop: 20,
     },
+
     submitText: {
       color: "#fff",
       fontFamily: fonts.bold,
       fontSize: 11,
-      letterSpacing: 0.8,
+      letterSpacing: 0.3,
     },
-    cancelBottom: {
-      alignItems: "center",
-      paddingVertical: 17,
-    },
+
     footer: {
       color: c.muted,
       fontFamily: fonts.medium,
-      fontSize: 8,
-      letterSpacing: 1,
+      fontSize: 10,
       textAlign: "center",
       marginTop: 22,
     },

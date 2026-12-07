@@ -1,3 +1,4 @@
+
 import React from "react";
 import { Tabs } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
@@ -51,7 +52,7 @@ export default function ClientTabsLayout() {
           title: "Book",
           tabBarIcon: ({ color, size, focused }) => (
             <Ionicons
-              name={focused ? "add-circle" : "add-circle-outline"}
+              name={focused ? "calendar" : "calendar-outline"}
               size={size}
               color={String(color)}
             />
